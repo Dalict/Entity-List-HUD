@@ -40,6 +40,10 @@ public final class EntityListConfig {
     public int offsetY = 0;
     public double scale = 1.0;
     public String sort = "AUTO";
+    // AUTO, TOP or BOTTOM; where player rows appear relative to the other rows
+    public String playerZone = "AUTO";
+    // DOWN or UP; which side of the other-row list is hidden when over the limit
+    public String limitHide = "DOWN";
     // BOTH, DISTANCE, HEALTH or NONE; distance is shown as 26.0m without brackets
     public String playerSpec = "BOTH";
     public int maxPlayerLines = 10;
@@ -141,6 +145,8 @@ public final class EntityListConfig {
 
             loaded.schemaVersion = 2;
             loaded.sort = normalizeSort(loaded.sort);
+            loaded.playerZone = normalizePlayerZone(loaded.playerZone);
+            loaded.limitHide = normalizeLimitHide(loaded.limitHide);
 
             loaded.playerColor = normalizeColor(loaded.playerColor, "FFFFFF");
             loaded.friendlyColor = normalizeColor(loaded.friendlyColor, "55FF55");
@@ -266,6 +272,16 @@ public final class EntityListConfig {
         if ("LONGEST_TOP".equals(value) || "LONGEST_BOTTOM".equals(value)) return value;
 
         return "AUTO";
+    }
+
+    private static String normalizePlayerZone(String value) {
+        if ("TOP".equals(value) || "BOTTOM".equals(value)) return value;
+
+        return "AUTO";
+    }
+
+    private static String normalizeLimitHide(String value) {
+        return "UP".equals(value) ? "UP" : "DOWN";
     }
 
     private static String normalizeColor(String value, String fallback) {

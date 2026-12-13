@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Lefagyasztja a lista tagjait. A számok, életerő és távolság élőben frissülnek; a nulla darabszámú sorok x0-ként maradnak, a hatótávon kívüli játékosok pedig megtartják utolsó életerejüket és távolságukat.",
   "entitylist.tooltip.color": "Adj meg egy hatjegyű RRGGBB színt, vagy illeszd be a #RRGGBB értéket.",
   "entitylist.setting.color.count": "Szám színe",
-  "entitylist.setting.color.bracket": "Zárójel színe"
+  "entitylist.setting.color.bracket": "Zárójel színe",
+  "entitylist.setting.playerZone": "Játékosok szakasza",
+  "entitylist.playerZone.auto": "Automatikus",
+  "entitylist.playerZone.top": "Fent",
+  "entitylist.playerZone.bottom": "Lent",
+  "entitylist.setting.playerZone.tooltip": "A játékosorok helye a HUD-on. Az automatikus követi a horgonyt: fent/középen = fent, lent = lent.",
+  "entitylist.setting.limitHide": "Elrejtés iránya",
+  "entitylist.limitHide.up": "Fel",
+  "entitylist.limitHide.down": "Le",
+  "entitylist.setting.limitHide.tooltip": "A HUD-lista melyik oldala tűnjön el a sorszámkorlát túllépésekor. Le az alsó sorokat, fel a felsőket rejti el."
 }

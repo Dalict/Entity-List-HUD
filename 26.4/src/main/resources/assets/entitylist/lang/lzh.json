@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "凍其眾。數、氣血、距離仍隨刻而遷；數盡者不隱，示以 x0；戲者出載域者，存其末次之氣血與距。",
   "entitylist.tooltip.color": "輸入六位 RRGGBB 之色，或貼 #RRGGBB。",
   "entitylist.setting.color.count": "數色",
-  "entitylist.setting.color.bracket": "括弧色"
+  "entitylist.setting.color.bracket": "括弧色",
+  "entitylist.setting.playerZone": "戲者區",
+  "entitylist.playerZone.auto": "自隨",
+  "entitylist.playerZone.top": "上",
+  "entitylist.playerZone.bottom": "下",
+  "entitylist.setting.playerZone.tooltip": "戲者行於懸浮幕之位。自隨依所繫：上中在頂，下在底。",
+  "entitylist.setting.limitHide": "限隱",
+  "entitylist.limitHide.up": "上",
+  "entitylist.limitHide.down": "下",
+  "entitylist.setting.limitHide.tooltip": "懸浮幕逾行限時，所隱之向。向下隱底行，向上隱頂行。"
 }

@@ -22,8 +22,7 @@ public class ColorConfigScreen extends OptionsSubScreen {
 
 
     private void addHeader(String key) {
-        list.addSmall(new StringWidget(Component.translatable(key), this.font),
-            new StringWidget(Component.empty(), this.font));
+        list.addSmall(new StringWidget(list.getRowWidth(), 9, Component.translatable(key), this.font), null);
     }
 
     @Override

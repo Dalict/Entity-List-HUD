@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Listenin üyelerini dondurur. Sayılar, can ve mesafe canlı güncellenir; sıfır sayılı satırlar x0 olarak kalır ve menzil dışındaki oyuncular son can ve mesafesini korur.",
   "entitylist.tooltip.color": "Altı haneli RRGGBB rengi girin veya #RRGGBB yapıştırın.",
   "entitylist.setting.color.count": "Sayı rengi",
-  "entitylist.setting.color.bracket": "Parantez rengi"
+  "entitylist.setting.color.bracket": "Parantez rengi",
+  "entitylist.setting.playerZone": "Oyuncu bölümü",
+  "entitylist.playerZone.auto": "Otomatik",
+  "entitylist.playerZone.top": "Üst",
+  "entitylist.playerZone.bottom": "Alt",
+  "entitylist.setting.playerZone.tooltip": "HUD'da oyuncu satırlarının konumu. Otomatik, bağlantı noktasını izler: üst/orta = üst, alt = alt.",
+  "entitylist.setting.limitHide": "Gizleme yönü",
+  "entitylist.limitHide.up": "Yukarı",
+  "entitylist.limitHide.down": "Aşağı",
+  "entitylist.setting.limitHide.tooltip": "HUD satır sınırı aşıldığında listenin hangi tarafının gizleneceği. Aşağı alt satırları, yukarı üst satırları gizler."
 }

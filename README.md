@@ -28,7 +28,7 @@ Its secondary uses include counting mobs in certain situations, finding mobs in 
 
 English (United States)、Čeština (Česko)、Dansk (Danmark)、Deutsch (Deutschland)、Español (España)、Español (México)、Suomi (Suomi)、Français (France)、Magyar (Magyarország)、Bahasa Indonesia (Indonesia)、Italiano (Italia)、日本語 (日本)、한국어 (대한민국)、文言 (華夏)、Nederlands (Nederland)、Norsk bokmål (Norge)、Polski (Polska)、Português (Brasil)、Română (România)、Русский (Россия)、Svenska (Sverige)、ไทย (ประเทศไทย)、Türkçe (Türkiye)、Українська (Україна)、Tiếng Việt (Việt Nam)、简体中文 (中国大陆)、繁體中文 (台灣)
 
-> Some translations are machine-generated. If you have suggestions, please open an issue at --> https://github.com/Dalict/Minecraft-EntityListHUD/issues
+> Some translations are machine-generated. If you have suggestions, please open an issue at --> https://github.com/Dalict/Entity-List-HUD/issues
 
 ---
 

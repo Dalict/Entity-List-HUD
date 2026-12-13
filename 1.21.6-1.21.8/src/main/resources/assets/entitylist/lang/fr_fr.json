@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Gèle les membres de la liste. Les nombres, vies et distances se mettent à jour ; les lignes à zéro restent en x0, et les joueurs hors portée gardent leur dernière vie et distance.",
   "entitylist.tooltip.color": "Saisissez une couleur RRGGBB à six chiffres ou collez #RRGGBB.",
   "entitylist.setting.color.count": "Couleur du nombre",
-  "entitylist.setting.color.bracket": "Couleur des crochets"
+  "entitylist.setting.color.bracket": "Couleur des crochets",
+  "entitylist.setting.playerZone": "Section des joueurs",
+  "entitylist.playerZone.auto": "Automatique",
+  "entitylist.playerZone.top": "Haut",
+  "entitylist.playerZone.bottom": "Bas",
+  "entitylist.setting.playerZone.tooltip": "Position des lignes de joueurs dans le HUD. Automatique suit l'ancrage : haut/milieu = en haut, bas = en bas.",
+  "entitylist.setting.limitHide": "Sens du masquage",
+  "entitylist.limitHide.up": "Haut",
+  "entitylist.limitHide.down": "Bas",
+  "entitylist.setting.limitHide.tooltip": "Quel côté de la liste du HUD est masqué lorsque la limite de lignes est dépassée. Bas masque les lignes inférieures ; haut, les supérieures."
 }

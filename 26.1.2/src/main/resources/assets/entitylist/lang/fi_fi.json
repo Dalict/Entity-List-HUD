@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Jäädyttää listan jäsenet. Määrät, terveys ja etäisyys päivittyvät reaaliajassa; nollarivit pysyvät x0:nä ja kantaman ulkopuolella olevat pelaajat säilyttävät viimeisimmän terveytensä ja etäisyytensä.",
   "entitylist.tooltip.color": "Syötä kuusinumeroinen RRGGBB-väri tai liitä #RRGGBB.",
   "entitylist.setting.color.count": "Määrän väri",
-  "entitylist.setting.color.bracket": "Hakasulkeiden väri"
+  "entitylist.setting.color.bracket": "Hakasulkeiden väri",
+  "entitylist.setting.playerZone": "Pelaajaosio",
+  "entitylist.playerZone.auto": "Automaattinen",
+  "entitylist.playerZone.top": "Ylhäällä",
+  "entitylist.playerZone.bottom": "Alhaalla",
+  "entitylist.setting.playerZone.tooltip": "Missä pelaajarivit näkyvät HUDissa. Automaattinen seuraa ankkuria: ylä/keski = ylhäällä, ala = alhaalla.",
+  "entitylist.setting.limitHide": "Piilotussuunta",
+  "entitylist.limitHide.up": "Ylös",
+  "entitylist.limitHide.down": "Alas",
+  "entitylist.setting.limitHide.tooltip": "Kumpi HUD-listan puoli piilotetaan, kun riviraja ylittyy. Alas piilottaa alimmat rivit; ylös ylimmät."
 }

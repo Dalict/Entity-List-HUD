@@ -9,8 +9,8 @@
   ],
   "contact": {
     "homepage": "https://modrinth.com/project/entity-list-hud",
-    "sources": "https://github.com/Dalict/Minecraft-EntityListHUD",
-    "issues": "https://github.com/Dalict/Minecraft-EntityListHUD/issues",
+    "sources": "https://github.com/Dalict/Entity-List-HUD",
+    "issues": "https://github.com/Dalict/Entity-List-HUD/issues",
     "modrinth": "https://modrinth.com/project/entity-list-hud"
   },
   "license": "MIT",

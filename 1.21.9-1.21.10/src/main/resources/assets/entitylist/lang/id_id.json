@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Membekukan anggota daftar. Jumlah, kesehatan, dan jarak diperbarui langsung; baris dengan jumlah nol tetap sebagai x0, dan pemain di luar jangkauan menyimpan kesehatan dan jarak terakhir.",
   "entitylist.tooltip.color": "Masukkan warna RRGGBB enam digit, atau tempel #RRGGBB.",
   "entitylist.setting.color.count": "Warna jumlah",
-  "entitylist.setting.color.bracket": "Warna kurung"
+  "entitylist.setting.color.bracket": "Warna kurung",
+  "entitylist.setting.playerZone": "Bagian pemain",
+  "entitylist.playerZone.auto": "Otomatis",
+  "entitylist.playerZone.top": "Atas",
+  "entitylist.playerZone.bottom": "Bawah",
+  "entitylist.setting.playerZone.tooltip": "Posisi baris pemain di HUD. Otomatis mengikuti jangkar: atas/tengah = atas, bawah = bawah.",
+  "entitylist.setting.limitHide": "Arah sembunyikan",
+  "entitylist.limitHide.up": "Atas",
+  "entitylist.limitHide.down": "Bawah",
+  "entitylist.setting.limitHide.tooltip": "Sisi daftar HUD mana yang disembunyikan saat melewati batas baris. Bawah menyembunyikan baris bawah; atas menyembunyikan baris atas."
 }

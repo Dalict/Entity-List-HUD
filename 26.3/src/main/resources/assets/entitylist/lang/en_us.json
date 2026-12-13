@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Freeze list membership. Counts, health and distance update live; zero-count rows stay as x0, and players outside range keep their last health/distance.",
   "entitylist.tooltip.color": "Enter a six-digit RRGGBB color, or paste #RRGGBB.",
   "entitylist.setting.color.count": "Count color",
-  "entitylist.setting.color.bracket": "Bracket color"
+  "entitylist.setting.color.bracket": "Bracket color",
+  "entitylist.setting.playerZone": "Player section",
+  "entitylist.playerZone.auto": "Auto",
+  "entitylist.playerZone.top": "Top",
+  "entitylist.playerZone.bottom": "Bottom",
+  "entitylist.setting.playerZone.tooltip": "Where player rows appear in the HUD. Auto follows the anchor: top/middle = top, bottom = bottom.",
+  "entitylist.setting.limitHide": "Limit hide",
+  "entitylist.limitHide.up": "Up",
+  "entitylist.limitHide.down": "Down",
+  "entitylist.setting.limitHide.tooltip": "Which side of the HUD list is hidden when it exceeds the row limit. Down hides the bottom rows; Up hides the top rows."
 }

@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Îngheaţă membrii listei. Numărătorile, viaţa şi distanţa se actualizează live; rândurile cu zero rămân ca x0, iar jucătorii din afara razei păstrează ultima viaţă şi distanţă.",
   "entitylist.tooltip.color": "Introdu o culoare RRGGBB de şase cifre sau lipeşte #RRGGBB.",
   "entitylist.setting.color.count": "Culoarea numărului",
-  "entitylist.setting.color.bracket": "Culoarea parantezelor"
+  "entitylist.setting.color.bracket": "Culoarea parantezelor",
+  "entitylist.setting.playerZone": "Secțiunea jucători",
+  "entitylist.playerZone.auto": "Automat",
+  "entitylist.playerZone.top": "Sus",
+  "entitylist.playerZone.bottom": "Jos",
+  "entitylist.setting.playerZone.tooltip": "Poziția rândurilor jucătorilor în HUD. Automat urmează ancora: sus/mijloc = sus, jos = jos.",
+  "entitylist.setting.limitHide": "Direcția de ascundere",
+  "entitylist.limitHide.up": "Sus",
+  "entitylist.limitHide.down": "Jos",
+  "entitylist.setting.limitHide.tooltip": "Ce parte a listei HUD este ascunsă când se depășește limita de rânduri. Jos ascunde rândurile de jos; sus, pe cele de sus."
 }

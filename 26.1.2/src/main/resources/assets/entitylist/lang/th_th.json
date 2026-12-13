@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "หยุดสมาชิกในรายการ จำนวน พลังชีวิต และระยะทางอัปเดตแบบเรียลไทม์ แถวที่เป็นศูนย์ยังคงเป็น x0 และผู้เล่นที่อยู่นอกระยะจะเก็บพลังชีวิตและระยะทางล่าสุดไว้",
   "entitylist.tooltip.color": "ป้อนสี RRGGBB หกหลัก หรือวาง #RRGGBB",
   "entitylist.setting.color.count": "สีของจำนวน",
-  "entitylist.setting.color.bracket": "สีของวงเล็บ"
+  "entitylist.setting.color.bracket": "สีของวงเล็บ",
+  "entitylist.setting.playerZone": "ส่วนผู้เล่น",
+  "entitylist.playerZone.auto": "อัตโนมัติ",
+  "entitylist.playerZone.top": "บน",
+  "entitylist.playerZone.bottom": "ล่าง",
+  "entitylist.setting.playerZone.tooltip": "ตำแหน่งแถวผู้เล่นใน HUD อัตโนมัติจะตามจุดยึด: บน/กลาง = บน, ล่าง = ล่าง",
+  "entitylist.setting.limitHide": "ทิศทางการซ่อน",
+  "entitylist.limitHide.up": "ขึ้น",
+  "entitylist.limitHide.down": "ลง",
+  "entitylist.setting.limitHide.tooltip": "ด้านใดของรายการ HUD ที่จะซ่อนเมื่อเกินขีดจำกัดแถว ลงจะซ่อนแถวล่าง ขึ้นจะซ่อนแถวบน"
 }

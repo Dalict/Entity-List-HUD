@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Fryser listans medlemmar. Antal, hälsa och avstånd uppdateras live; rader med noll ligger kvar som x0, och spelare utom räckhåll behåller sin senaste hälsa och sitt senaste avstånd.",
   "entitylist.tooltip.color": "Ange en sexsiffrig RRGGBB-färg eller klistra in #RRGGBB.",
   "entitylist.setting.color.count": "Färg för antal",
-  "entitylist.setting.color.bracket": "Färg för parenteser"
+  "entitylist.setting.color.bracket": "Färg för parenteser",
+  "entitylist.setting.playerZone": "Spelarsektion",
+  "entitylist.playerZone.auto": "Automatisk",
+  "entitylist.playerZone.top": "Överst",
+  "entitylist.playerZone.bottom": "Nederst",
+  "entitylist.setting.playerZone.tooltip": "Var spelarradar visas i HUD:en. Automatisk följer ankaret: övre/mitten = överst, nedre = nederst.",
+  "entitylist.setting.limitHide": "Döljriktning",
+  "entitylist.limitHide.up": "Upp",
+  "entitylist.limitHide.down": "Ner",
+  "entitylist.setting.limitHide.tooltip": "Vilken sida av HUD-listan som döljs när radgränsen överskrids. Ned döljer de nedre raderna; upp de övre."
 }

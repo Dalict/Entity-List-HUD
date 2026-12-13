@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Замораживает состав списка. Счётчики, здоровье и расстояние обновляются в реальном времени; строки с нулём остаются как x0, а игроки вне радиуса сохраняют последнее здоровье и расстояние.",
   "entitylist.tooltip.color": "Введите шестизначный цвет RRGGBB или вставьте #RRGGBB.",
   "entitylist.setting.color.count": "Цвет счётчика",
-  "entitylist.setting.color.bracket": "Цвет скобок"
+  "entitylist.setting.color.bracket": "Цвет скобок",
+  "entitylist.setting.playerZone": "Раздел игроков",
+  "entitylist.playerZone.auto": "Авто",
+  "entitylist.playerZone.top": "Сверху",
+  "entitylist.playerZone.bottom": "Снизу",
+  "entitylist.setting.playerZone.tooltip": "Положение строк игроков в HUD. Авто следует за якорем: сверху/по центру = сверху, снизу = снизу.",
+  "entitylist.setting.limitHide": "Направление скрытия",
+  "entitylist.limitHide.up": "Вверх",
+  "entitylist.limitHide.down": "Вниз",
+  "entitylist.setting.limitHide.tooltip": "Какая сторона списка HUD скрывается при превышении лимита строк. Вниз скрывает нижние строки, вверх — верхние."
 }

@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Blocca i membri dell'elenco. Conteggi, salute e distanza si aggiornano in tempo reale; le righe a zero restano come x0 e i giocatori fuori portata mantengono l'ultima salute e distanza.",
   "entitylist.tooltip.color": "Inserisci un colore RRGGBB di sei cifre o incolla #RRGGBB.",
   "entitylist.setting.color.count": "Colore del conteggio",
-  "entitylist.setting.color.bracket": "Colore delle parentesi"
+  "entitylist.setting.color.bracket": "Colore delle parentesi",
+  "entitylist.setting.playerZone": "Sezione giocatori",
+  "entitylist.playerZone.auto": "Automatico",
+  "entitylist.playerZone.top": "In alto",
+  "entitylist.playerZone.bottom": "In basso",
+  "entitylist.setting.playerZone.tooltip": "Posizione delle righe dei giocatori nell'HUD. Automatico segue l'ancoraggio: alto/centro = in alto, basso = in basso.",
+  "entitylist.setting.limitHide": "Direzione occultamento",
+  "entitylist.limitHide.up": "Su",
+  "entitylist.limitHide.down": "Giù",
+  "entitylist.setting.limitHide.tooltip": "Quale lato della lista HUD viene nascosto quando si supera il limite di righe. In basso nasconde le righe inferiori; in alto quelle superiori."
 }

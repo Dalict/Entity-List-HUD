@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Bevriest de leden van de lijst. Aantallen, gezondheid en afstand worden live bijgewerkt; regels met nul blijven als x0 staan en spelers buiten bereik houden hun laatste gezondheid en afstand.",
   "entitylist.tooltip.color": "Voer een zescijferige RRGGBB-kleur in of plak #RRGGBB.",
   "entitylist.setting.color.count": "Kleur van aantal",
-  "entitylist.setting.color.bracket": "Kleur van haakjes"
+  "entitylist.setting.color.bracket": "Kleur van haakjes",
+  "entitylist.setting.playerZone": "Spelerssectie",
+  "entitylist.playerZone.auto": "Automatisch",
+  "entitylist.playerZone.top": "Boven",
+  "entitylist.playerZone.bottom": "Onder",
+  "entitylist.setting.playerZone.tooltip": "Waar spelerrijen in de HUD verschijnen. Automatisch volgt het anker: boven/midden = boven, onder = onder.",
+  "entitylist.setting.limitHide": "Verbergrichting",
+  "entitylist.limitHide.up": "Omhoog",
+  "entitylist.limitHide.down": "Omlaag",
+  "entitylist.setting.limitHide.tooltip": "Welke kant van de HUD-lijst wordt verborgen bij overschrijding van de rijenlimiet. Omlaag verbergt de onderste rijen; omhoog de bovenste."
 }

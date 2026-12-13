@@ -84,6 +84,7 @@ public class MainConfigScreen extends OptionsSubScreen {
             intOption("entitylist.setting.maxOthers", 0, 200, cfg.maxOtherLines, v -> cfg.maxOtherLines = v));
         list.addSmall(scaleOption(cfg), debugOption(cfg));
         list.addSmall(playerSpecButton(cfg), countButton(cfg));
+        list.addSmall(playerZoneButton(cfg), limitHideButton(cfg));
 
         list.addHeader(Component.translatable("entitylist.header.offsets"));
         list.addSmall(new StringWidget(Component.literal("X"), this.font),
@@ -243,6 +244,37 @@ public class MainConfigScreen extends OptionsSubScreen {
             cfg.hideOnDebug, v -> cfg.hideOnDebug = v);
     }
 
+
+    private Button playerZoneButton(EntityListConfig cfg) {
+        Button button = Button.builder(playerZoneText(cfg.playerZone), b -> {
+            String current = cfg.playerZone;
+            cfg.playerZone = "AUTO".equals(current) ? "TOP" : "TOP".equals(current) ? "BOTTOM" : "AUTO";
+            b.setMessage(playerZoneText(cfg.playerZone));
+        }).tooltip(tip("entitylist.setting.playerZone.tooltip")).build();
+
+        return button;
+    }
+
+    private static Component playerZoneText(String zone) {
+        String key = "entitylist.playerZone." + ("TOP".equals(zone) ? "top" : "BOTTOM".equals(zone) ? "bottom" : "auto");
+        return Component.translatable("entitylist.setting.playerZone").append(colon())
+            .append(Component.translatable(key));
+    }
+
+    private Button limitHideButton(EntityListConfig cfg) {
+        Button button = Button.builder(limitHideText(cfg.limitHide), b -> {
+            cfg.limitHide = "UP".equals(cfg.limitHide) ? "DOWN" : "UP";
+            b.setMessage(limitHideText(cfg.limitHide));
+        }).tooltip(tip("entitylist.setting.limitHide.tooltip")).build();
+
+        return button;
+    }
+
+    private static Component limitHideText(String hide) {
+        return Component.translatable("entitylist.setting.limitHide").append(colon())
+            .append(Component.translatable("UP".equals(hide) ? "entitylist.limitHide.up" : "entitylist.limitHide.down"));
+    }
+
     private Button sortButton(EntityListConfig cfg) {
         Button button = Button.builder(sortText(cfg.sort), b -> {
             int index = 0;
@@ -309,6 +341,8 @@ public class MainConfigScreen extends OptionsSubScreen {
         cfg.offsetY = 0;
         cfg.scale = 1.0;
         cfg.sort = "AUTO";
+        cfg.playerZone = "AUTO";
+        cfg.limitHide = "DOWN";
         cfg.maxPlayerLines = 10;
         cfg.maxOtherLines = 20;
         cfg.showPlayers = true;

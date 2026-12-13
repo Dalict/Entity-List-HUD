@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "冻结列表成员；不再加入或退出，数量、血量、距离实时更新。数量为 0 的实体保留并显示 x0，离开加载范围的玩家保留最后一次血量和距离。",
   "entitylist.tooltip.color": "输入六位 RRGGBB 十六进制颜色，也可以粘贴 #RRGGBB。",
   "entitylist.setting.color.count": "数量颜色",
-  "entitylist.setting.color.bracket": "方括号颜色"
+  "entitylist.setting.color.bracket": "方括号颜色",
+  "entitylist.setting.playerZone": "玩家区",
+  "entitylist.playerZone.auto": "自动",
+  "entitylist.playerZone.top": "上",
+  "entitylist.playerZone.bottom": "下",
+  "entitylist.setting.playerZone.tooltip": "玩家行在 HUD 中的位置。自动会跟随锚点：上/中锚点在顶部，底部锚点在底部。",
+  "entitylist.setting.limitHide": "限制隐藏",
+  "entitylist.limitHide.up": "上",
+  "entitylist.limitHide.down": "下",
+  "entitylist.setting.limitHide.tooltip": "HUD 列表超过行数限制时从哪一侧隐藏。向下隐藏底部行，向上隐藏顶部行。"
 }

@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "목록 구성원을 고정합니다. 개수, 체력, 거리는 실시간으로 갱신되며, 0개 행은 x0으로 남고 범위를 벗어난 플레이어는 마지막 체력과 거리를 유지합니다.",
   "entitylist.tooltip.color": "6자리 RRGGBB 색상을 입력하거나 #RRGGBB를 붙여넣으세요.",
   "entitylist.setting.color.count": "개수 색상",
-  "entitylist.setting.color.bracket": "괄호 색상"
+  "entitylist.setting.color.bracket": "괄호 색상",
+  "entitylist.setting.playerZone": "플레이어 영역",
+  "entitylist.playerZone.auto": "자동",
+  "entitylist.playerZone.top": "위",
+  "entitylist.playerZone.bottom": "아래",
+  "entitylist.setting.playerZone.tooltip": "HUD에서 플레이어 행의 위치입니다. 자동은 앵커를 따릅니다(상단/중앙=위, 하단=아래).",
+  "entitylist.setting.limitHide": "숨김 방향",
+  "entitylist.limitHide.up": "위",
+  "entitylist.limitHide.down": "아래",
+  "entitylist.setting.limitHide.tooltip": "HUD 행 제한을 초과할 때 목록의 어느 쪽을 숨길지 정합니다. 아래는 아래쪽 행, 위는 위쪽 행을 숨깁니다."
 }

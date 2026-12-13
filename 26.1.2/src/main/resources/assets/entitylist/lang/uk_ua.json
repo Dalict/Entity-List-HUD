@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Заморожує склад списку. Лічильники, здоров'я та відстань оновлюються в реальному часі; рядки з нулем залишаються як x0, а гравці поза радіусом зберігають останнє здоров'я та відстань.",
   "entitylist.tooltip.color": "Введіть шестизначний колір RRGGBB або вставте #RRGGBB.",
   "entitylist.setting.color.count": "Колір лічильника",
-  "entitylist.setting.color.bracket": "Колір дужок"
+  "entitylist.setting.color.bracket": "Колір дужок",
+  "entitylist.setting.playerZone": "Розділ гравців",
+  "entitylist.playerZone.auto": "Авто",
+  "entitylist.playerZone.top": "Зверху",
+  "entitylist.playerZone.bottom": "Знизу",
+  "entitylist.setting.playerZone.tooltip": "Положення рядків гравців у HUD. Авто слідує за якорем: зверху/по центру = зверху, знизу = знизу.",
+  "entitylist.setting.limitHide": "Напрямок приховування",
+  "entitylist.limitHide.up": "Вгору",
+  "entitylist.limitHide.down": "Вниз",
+  "entitylist.setting.limitHide.tooltip": "Який бік списку HUD приховується при перевищенні ліміту рядків. Вниз приховує нижні рядки, вгору — верхні."
 }

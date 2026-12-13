@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Zmrazí členy seznamu. Počty, zdraví a vzdálenost se aktualizují živě; řádky s nulou zůstanou jako x0 a hráči mimo dosah si ponechají poslední zdraví a vzdálenost.",
   "entitylist.tooltip.color": "Zadejte šestimístnou barvu RRGGBB nebo vložte #RRGGBB.",
   "entitylist.setting.color.count": "Barva počtu",
-  "entitylist.setting.color.bracket": "Barva závorek"
+  "entitylist.setting.color.bracket": "Barva závorek",
+  "entitylist.setting.playerZone": "Sekce hráčů",
+  "entitylist.playerZone.auto": "Automaticky",
+  "entitylist.playerZone.top": "Nahoře",
+  "entitylist.playerZone.bottom": "Dole",
+  "entitylist.setting.playerZone.tooltip": "Kde se v HUD zobrazují řádky hráčů. Automaticky sleduje ukotvení: horní/střední = nahoře, dolní = dole.",
+  "entitylist.setting.limitHide": "Směr skrývání",
+  "entitylist.limitHide.up": "Nahoru",
+  "entitylist.limitHide.down": "Dolů",
+  "entitylist.setting.limitHide.tooltip": "Která strana seznamu HUD se skryje při překročení limitu řádků. Dolů skrývá spodní řádky, nahoru horní."
 }

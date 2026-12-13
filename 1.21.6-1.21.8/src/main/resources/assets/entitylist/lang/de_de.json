@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Friert die Listenmitglieder ein. Anzahlen, Leben und Entfernung aktualisieren sich live; Zeilen mit Anzahl 0 bleiben als x0, und Spieler außer Reichweite behalten ihr letztes Leben und ihre letzte Entfernung.",
   "entitylist.tooltip.color": "Gib eine sechsstellige RRGGBB-Farbe ein oder füge #RRGGBB ein.",
   "entitylist.setting.color.count": "Farbe der Anzahl",
-  "entitylist.setting.color.bracket": "Farbe der Klammern"
+  "entitylist.setting.color.bracket": "Farbe der Klammern",
+  "entitylist.setting.playerZone": "Spielerbereich",
+  "entitylist.playerZone.auto": "Automatisch",
+  "entitylist.playerZone.top": "Oben",
+  "entitylist.playerZone.bottom": "Unten",
+  "entitylist.setting.playerZone.tooltip": "Position der Spielerzeilen im HUD. Automatisch folgt dem Anker: oben/mitte = oben, unten = unten.",
+  "entitylist.setting.limitHide": "Ausblendrichtung",
+  "entitylist.limitHide.up": "Oben",
+  "entitylist.limitHide.down": "Unten",
+  "entitylist.setting.limitHide.tooltip": "Welche Seite der HUD-Liste wird ausgeblendet, wenn das Zeilenlimit überschritten wird. Unten blendet die unteren Zeilen aus, oben die oberen."
 }

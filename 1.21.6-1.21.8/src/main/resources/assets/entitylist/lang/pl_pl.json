@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Zamraża członków listy. Liczniki, zdrowie i odległość aktualizują się na żywo; wiersze z zerem pozostają jako x0, a gracze poza zasięgiem zachowują ostatnie zdrowie i odległość.",
   "entitylist.tooltip.color": "Wpisz sześciocyfrowy kolor RRGGBB lub wklej #RRGGBB.",
   "entitylist.setting.color.count": "Kolor licznika",
-  "entitylist.setting.color.bracket": "Kolor nawiasów"
+  "entitylist.setting.color.bracket": "Kolor nawiasów",
+  "entitylist.setting.playerZone": "Sekcja graczy",
+  "entitylist.playerZone.auto": "Automatycznie",
+  "entitylist.playerZone.top": "Góra",
+  "entitylist.playerZone.bottom": "Dół",
+  "entitylist.setting.playerZone.tooltip": "Pozycja wierszy graczy w HUD. Automatycznie podąża za kotwicą: góra/środek = góra, dół = dół.",
+  "entitylist.setting.limitHide": "Kierunek ukrywania",
+  "entitylist.limitHide.up": "W górę",
+  "entitylist.limitHide.down": "W dół",
+  "entitylist.setting.limitHide.tooltip": "Która strona listy HUD jest ukrywana po przekroczeniu limitu wierszy. Dół ukrywa dolne wiersze, góra górne."
 }

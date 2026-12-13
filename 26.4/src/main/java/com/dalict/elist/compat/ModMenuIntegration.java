@@ -12,7 +12,6 @@ import com.terraformersmc.modmenu.api.UpdateChannel;
 import com.terraformersmc.modmenu.api.UpdateChecker;
 import com.terraformersmc.modmenu.api.UpdateInfo;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 
 import java.net.URI;
@@ -35,6 +34,7 @@ import java.util.regex.Pattern;
 public class ModMenuIntegration implements ModMenuApi {
     private static final String PROJECT_ID = "entity-list-hud";
     private static final String PROJECT_URL = "https://modrinth.com/project/" + PROJECT_ID;
+    private static final String SOURCE_URL = "https://github.com/Dalict/Entity-List-HUD";
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
@@ -65,8 +65,7 @@ public class ModMenuIntegration implements ModMenuApi {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(10))
                 .header("Accept", "application/json")
-                .header("User-Agent", "Dalict/EntityListHUD/" + current
-                    + " (https://github.com/Dalict/Minecraft-EntityListHUD)")
+                .header("User-Agent", "Dalict/EntityListHUD/" + current + " (" + SOURCE_URL + ")")
                 .GET()
                 .build();
 
@@ -141,15 +140,9 @@ public class ModMenuIntegration implements ModMenuApi {
     }
 
     private static String currentMinecraftVersion() {
-        try {
-            String name = SharedConstants.getCurrentVersion().name();
-            if (!name.isBlank()) return name;
-        } catch (Throwable ignored) {
-        }
-
         return FabricLoader.getInstance().getModContainer("minecraft")
             .map(container -> container.getMetadata().getVersion().getFriendlyString())
-            .orElse("26.3");
+            .orElse("");
     }
 
     private static String encode(String value) {

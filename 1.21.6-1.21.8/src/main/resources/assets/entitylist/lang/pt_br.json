@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Congela os membros da lista. Contagens, vida e distância atualizam ao vivo; linhas com zero ficam como x0, e jogadores fora de alcance mantêm a última vida e distância.",
   "entitylist.tooltip.color": "Digite uma cor RRGGBB de seis dígitos ou cole #RRGGBB.",
   "entitylist.setting.color.count": "Cor da contagem",
-  "entitylist.setting.color.bracket": "Cor dos colchetes"
+  "entitylist.setting.color.bracket": "Cor dos colchetes",
+  "entitylist.setting.playerZone": "Seção de jogadores",
+  "entitylist.playerZone.auto": "Automático",
+  "entitylist.playerZone.top": "Acima",
+  "entitylist.playerZone.bottom": "Abaixo",
+  "entitylist.setting.playerZone.tooltip": "Onde as linhas de jogadores aparecem no HUD. Automático segue a âncora: cima/centro = cima, baixo = baixo.",
+  "entitylist.setting.limitHide": "Direção de ocultação",
+  "entitylist.limitHide.up": "Acima",
+  "entitylist.limitHide.down": "Abaixo",
+  "entitylist.setting.limitHide.tooltip": "Qual lado da lista do HUD é ocultado quando o limite de linhas é excedido. Baixo oculta as linhas inferiores; cima, as superiores."
 }

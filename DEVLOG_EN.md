@@ -2,6 +2,16 @@
 
 Records every development change and test build.
 
+## 1.2.21 — 2026-12-13
+
+- Added: HUD player-section placement with Auto, Top, and Bottom. Auto follows the anchor: top/middle anchors put players on top, bottom anchors put them on the bottom
+- Added: limit-hide direction with Up and Down. When other HUD rows exceed the line limit, choose whether the top or bottom rows are hidden; the default is Down
+- Fixed: 1.21.x now includes the ModMenu Modrinth update checker, matching 26.x
+- Adjusted: 1.21.1–1.21.10 settings headers now use a full-width centered layout like the native 26.x headers
+- Fixed: `pack.mcmeta` resource-pack formats for 26.1.2, 26.2, and 26.4 now match their actual game versions
+- Unified: source and Issues links in all versions now point to the new `Entity-List-HUD` repository
+- Note: 1.21.x and 26.x now share the same features, settings, and 27 languages; 142 language keys after the additions
+
 ## 1.2.20 — 2026-12-13
 
 - Stable release: the first stable release; version number changed from `b1.2.19` to `1.2.20` with no changes to code, features, or assets

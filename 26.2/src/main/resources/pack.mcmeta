@@ -3,8 +3,7 @@
     "description": {
       "text": "Entity List HUD resources"
     },
-    "min_format": [97, 1],
-    "max_format": [97, 1]
+    "pack_format": 88
   },
   "language": {
     "lzh": {

@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "リストのメンバーを凍結します。個数、体力、距離はリアルタイムで更新され、0件の行はx0のまま残り、範囲外のプレイヤーは最後の体力と距離を保持します。",
   "entitylist.tooltip.color": "6桁のRRGGBB色を入力するか、#RRGGBBを貼り付けてください。",
   "entitylist.setting.color.count": "個数の色",
-  "entitylist.setting.color.bracket": "括弧の色"
+  "entitylist.setting.color.bracket": "括弧の色",
+  "entitylist.setting.playerZone": "プレイヤー欄",
+  "entitylist.playerZone.auto": "自動",
+  "entitylist.playerZone.top": "上",
+  "entitylist.playerZone.bottom": "下",
+  "entitylist.setting.playerZone.tooltip": "HUD 内のプレイヤー行の位置。自動はアンカーに従います（上/中央は上、下は下）。",
+  "entitylist.setting.limitHide": "非表示方向",
+  "entitylist.limitHide.up": "上",
+  "entitylist.limitHide.down": "下",
+  "entitylist.setting.limitHide.tooltip": "HUD の行数制限を超えたとき、リストのどちら側を隠すか。下は下部の行、上は上部の行を隠します。"
 }

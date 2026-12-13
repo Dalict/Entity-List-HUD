@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Fryser listens medlemmer. Antal, helbred og afstand opdateres live; linjer med nul bliver som x0, og spillere uden for rækkevidde beholder deres sidste helbred og afstand.",
   "entitylist.tooltip.color": "Indtast en sekscifret RRGGBB-farve, eller indsæt #RRGGBB.",
   "entitylist.setting.color.count": "Farve på antal",
-  "entitylist.setting.color.bracket": "Farve på parenteser"
+  "entitylist.setting.color.bracket": "Farve på parenteser",
+  "entitylist.setting.playerZone": "Spillersektion",
+  "entitylist.playerZone.auto": "Automatisk",
+  "entitylist.playerZone.top": "Øverst",
+  "entitylist.playerZone.bottom": "Nederst",
+  "entitylist.setting.playerZone.tooltip": "Hvor spillerrækker vises i HUD'en. Automatisk følger ankeret: top/midt = øverst, bund = nederst.",
+  "entitylist.setting.limitHide": "Skjulretning",
+  "entitylist.limitHide.up": "Op",
+  "entitylist.limitHide.down": "Ned",
+  "entitylist.setting.limitHide.tooltip": "Hvilken side af HUD-listen skjules, når rækkegrænsen overskrides. Ned skjuler de nederste rækker; op skjuler de øverste."
 }

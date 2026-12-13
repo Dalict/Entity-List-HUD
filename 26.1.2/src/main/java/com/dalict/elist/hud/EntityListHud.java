@@ -286,9 +286,17 @@ public class EntityListHud implements HudElement {
         }
         sectionRender.sort(sectionOrder(cfg));
 
+        boolean playersBottom = "BOTTOM".equals(cfg.playerZone)
+            || (!"TOP".equals(cfg.playerZone) && anchor.row == 2);
+
         List<Line> layout = new ArrayList<>(playerRender.size() + sectionRender.size() + 1);
-        layout.addAll(playerRender);
-        layout.addAll(sectionRender);
+        if (playersBottom) {
+            layout.addAll(sectionRender);
+            layout.addAll(playerRender);
+        } else {
+            layout.addAll(playerRender);
+            layout.addAll(sectionRender);
+        }
         if (built.more() != null) layout.add(built.more());
 
         if (layout.isEmpty()) {
@@ -479,7 +487,8 @@ public class EntityListHud implements HudElement {
         int limit = Math.max(0, cfg.maxOtherLines);
         if (section.size() > limit) {
             hidden += section.size() - limit;
-            section = new ArrayList<>(section.subList(0, limit));
+            int from = "UP".equals(cfg.limitHide) ? section.size() - limit : 0;
+            section = new ArrayList<>(section.subList(from, from + limit));
         }
 
         Line more = null;

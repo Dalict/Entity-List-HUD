@@ -131,5 +131,14 @@
   "entitylist.freeze.list.tooltip": "Đóng băng thành viên danh sách. Số lượng, máu và khoảng cách cập nhật trực tiếp; dòng có số lượng 0 vẫn là x0, và người chơi ngoài phạm vi giữ máu và khoảng cách cuối cùng.",
   "entitylist.tooltip.color": "Nhập màu RRGGBB sáu chữ số hoặc dán #RRGGBB.",
   "entitylist.setting.color.count": "Màu số lượng",
-  "entitylist.setting.color.bracket": "Màu ngoặc"
+  "entitylist.setting.color.bracket": "Màu ngoặc",
+  "entitylist.setting.playerZone": "Phần người chơi",
+  "entitylist.playerZone.auto": "Tự động",
+  "entitylist.playerZone.top": "Trên",
+  "entitylist.playerZone.bottom": "Dưới",
+  "entitylist.setting.playerZone.tooltip": "Vị trí các hàng người chơi trong HUD. Tự động theo điểm neo: trên/giữa = trên, dưới = dưới.",
+  "entitylist.setting.limitHide": "Hướng ẩn",
+  "entitylist.limitHide.up": "Lên",
+  "entitylist.limitHide.down": "Xuống",
+  "entitylist.setting.limitHide.tooltip": "Bên nào của danh sách HUD bị ẩn khi vượt giới hạn hàng. Xuống ẩn các hàng dưới; lên ẩn các hàng trên."
 }
