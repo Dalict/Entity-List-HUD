@@ -2,10 +2,11 @@
 
 Records every development change and test build.
 
-## 1.2.20 — 2026-12-12
+## 1.2.20 — 2026-12-13
 
-- Stable release: version number changed from `b1.2.19` to `1.2.20`, with no changes to code, features, or assets
-- Note: the current build still targets Minecraft 26.3
+- Stable release: the first stable release; version number changed from `b1.2.19` to `1.2.20` with no changes to code, features, or assets
+- Builds: Minecraft 26.x, including 26.1.2, 26.2, 26.3, and 26.4
+- Note: the 1.21.x part still has known issues and is not built or included in this release
 
 ## b1.2.19 — 2026-12-12
 
