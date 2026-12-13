@@ -1,0 +1,958 @@
+package com.dalict.elist.gui;
+
+import com.dalict.elist.EntityListMod;
+import com.dalict.elist.config.EntityListConfig;
+import com.dalict.elist.data.EntityCollector;
+import com.dalict.elist.util.DistanceFormat;
+import com.dalict.elist.util.HealthFormat;
+import com.dalict.elist.util.PlayerSpec;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The full list behind the H key: grouped text rows, search, collapsible groups and a scrollbar,
+ * drawn over the vanilla menu background.
+ */
+public class FullListScreen extends Screen {
+    private static final int PANEL_TOP = 82;
+    private static final int PANEL_BOTTOM = 54;
+    private static final int LINE_HEIGHT = 12;
+    private static final int HEADER_HEIGHT = 16;
+    private static final int HINT_COLOR = 0xFFAAAAAA;
+    private static final int HEADER_HOVER_COLOR = 0x30FFFFFF;
+    private static final int FREEZE_COLOR = 0xFF55AAFF;
+    private static final int DEPARTED_ALPHA = 0x80;
+    private static final DateTimeFormatter FREEZE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private enum FreezeMode {
+        NONE(null, null, null),
+        SORT("entitylist.freeze.sort", "entitylist.freeze.sort.short", "entitylist.freeze.sort.tooltip"),
+        SCREEN("entitylist.freeze.screen", "entitylist.freeze.screen.short", "entitylist.freeze.screen.tooltip"),
+        LIST("entitylist.freeze.list", "entitylist.freeze.list.short", "entitylist.freeze.list.tooltip");
+
+        final String labelKey;
+        final String shortKey;
+        final String tooltipKey;
+
+        FreezeMode(String labelKey, String shortKey, String tooltipKey) {
+            this.labelKey = labelKey;
+            this.shortKey = shortKey;
+            this.tooltipKey = tooltipKey;
+        }
+    }
+
+    private enum RowKind {
+        PLAYER,
+        DROP,
+        ENTITY
+    }
+
+    private record Seg(String text, int color) {
+    }
+
+    private record Row(String group, boolean header, List<Seg> segs, String id, boolean departed) {
+        Row(String group, boolean header, List<Seg> segs, String id) {
+            this(group, header, segs, id, false);
+        }
+    }
+
+    private record Build(List<Row> visible, List<Row> all, Map<String, Integer> counts) {
+    }
+
+    private static final class FrozenEntry {
+        final String group;
+        final String id;
+        final String name;
+        final int nameColor;
+        final RowKind kind;
+        Row snapshot;
+
+        FrozenEntry(Row row) {
+            this.group = row.group();
+            this.id = row.id();
+            this.snapshot = row;
+            this.kind = switch (row.group()) {
+                case "players" -> RowKind.PLAYER;
+                case "drops" -> RowKind.DROP;
+                default -> RowKind.ENTITY;
+            };
+
+            Seg first = row.segs().isEmpty() ? new Seg("", 0xFFFFFFFF) : row.segs().get(0);
+            this.name = first.text();
+            this.nameColor = first.color();
+        }
+    }
+
+    private static FreezeMode freezeMode = FreezeMode.NONE;
+    private static long freezeAt;
+    private static final Map<String, List<String>> frozenOrder = new HashMap<>();
+    private static List<FrozenEntry> frozenEntries;
+    private static Level lastFreezeLevel;
+
+    private final Set<String> collapsed = new HashSet<>();
+    private final Scrollbar scrollbar = new Scrollbar();
+
+    private String query = "";
+    private int scroll;
+    private boolean draggingScrollbar;
+    private EditBox search;
+    private Button freezeSortButton;
+    private Button freezeScreenButton;
+    private Button freezeListButton;
+    private FreezeMode shownFreezeMode = FreezeMode.NONE;
+    private long cachedTick = Long.MIN_VALUE;
+    private int cachedConfigVersion = -1;
+    private Build cachedBuild;
+    private boolean rowsDirty = true;
+    private boolean shownBefore;
+    private long ignoreClicksUntil;
+
+    public FullListScreen() {
+        super(Component.translatable("entitylist.name"));
+    }
+
+    @Override
+    public void added() {
+        super.added();
+
+        // The settings screen can be closed with a double-click whose second press lands on this
+        // footer's freeze buttons. Swallow the first press after returning to this screen.
+        if (shownBefore) ignoreClicksUntil = System.currentTimeMillis() + 300;
+        shownBefore = true;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    protected void init() {
+        search = new EditBox(this.font, this.width / 2 - 100, 44, 200, 18, Component.empty());
+        search.setHint(Component.translatable("gui.recipebook.search_hint"));
+        search.setValue(query);
+        search.setResponder(text -> {
+            query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+            scroll = 0;
+            rowsDirty = true;
+        });
+        addRenderableWidget(search);
+
+        addRenderableWidget(Button.builder(Component.translatable("entitylist.list.settings"), b ->
+            this.minecraft.setScreen(new MainConfigScreen(this)))
+            .bounds(this.width - 92, 10, 82, 16)
+            .tooltip(Tooltip.create(Component.translatable("entitylist.list.settings.tooltip")))
+            .build());
+
+        int buttonGap = 6;
+        int buttonY = this.height - 26;
+        int available = Math.max(1, this.width - 20);
+        int perButtonWidth = Math.max(1, (available - buttonGap * 2) / 3);
+        int labelWidth = Math.max(
+            this.font.width(Component.translatable("entitylist.freeze.sort").getString()),
+            Math.max(
+                this.font.width(Component.translatable("entitylist.freeze.screen").getString()),
+                this.font.width(Component.translatable("entitylist.freeze.list").getString())));
+        int buttonWidth = Math.min(perButtonWidth, Math.max(100, labelWidth + 16));
+        int rowWidth = buttonWidth * 3 + buttonGap * 2;
+        int buttonX = (this.width - rowWidth) / 2;
+
+        freezeSortButton = freezeButton(FreezeMode.SORT, buttonX, buttonY, buttonWidth);
+        freezeScreenButton = freezeButton(FreezeMode.SCREEN, buttonX + buttonWidth + buttonGap, buttonY, buttonWidth);
+        freezeListButton = freezeButton(FreezeMode.LIST, buttonX + (buttonWidth + buttonGap) * 2, buttonY, buttonWidth);
+
+        addRenderableWidget(freezeSortButton);
+        addRenderableWidget(freezeScreenButton);
+        addRenderableWidget(freezeListButton);
+        shownFreezeMode = freezeMode;
+        updateFreezeButtons();
+
+        if (!"OFF".equals(EntityListConfig.get().master) && EntityListMod.collector() != null) {
+            EntityListMod.collector().tick(this.minecraft);
+        }
+
+        rowsDirty = true;
+        cachedBuild = null;
+    }
+
+    private Button freezeButton(FreezeMode mode, int x, int y, int width) {
+        return Button.builder(freezeLabel(mode), b -> toggleFreeze(mode))
+            .bounds(x, y, width, 20)
+            .tooltip(Tooltip.create(Component.translatable(mode.tooltipKey)))
+            .build();
+    }
+
+    private static Component freezeLabel(FreezeMode mode) {
+        Component label = Component.translatable(mode.labelKey);
+        return freezeMode == mode ? label.copy().withStyle(ChatFormatting.GRAY) : label;
+    }
+
+    private void updateFreezeButtons() {
+        if (freezeSortButton != null) freezeSortButton.setMessage(freezeLabel(FreezeMode.SORT));
+        if (freezeScreenButton != null) freezeScreenButton.setMessage(freezeLabel(FreezeMode.SCREEN));
+        if (freezeListButton != null) freezeListButton.setMessage(freezeLabel(FreezeMode.LIST));
+    }
+
+    private void setFreezeButtonsVisible(boolean visible) {
+        if (freezeSortButton != null) freezeSortButton.visible = visible;
+        if (freezeScreenButton != null) freezeScreenButton.visible = visible;
+        if (freezeListButton != null) freezeListButton.visible = visible;
+    }
+
+    private void toggleFreeze(FreezeMode mode) {
+        if (freezeMode == mode) {
+            clearFreeze();
+        } else {
+            freezeMode = FreezeMode.NONE;
+
+            String savedQuery = query;
+            query = "";
+            Build raw;
+            try {
+                raw = buildRows(this.minecraft, this.font);
+            } finally {
+                query = savedQuery;
+            }
+
+            freezeMode = mode;
+            freezeAt = System.currentTimeMillis();
+            frozenOrder.clear();
+            frozenEntries = null;
+
+            if (mode == FreezeMode.SORT) {
+                captureFrozenOrder(raw);
+            } else {
+                frozenEntries = captureFrozenEntries(raw);
+            }
+        }
+
+        rowsDirty = true;
+        cachedBuild = null;
+        shownFreezeMode = freezeMode;
+        updateFreezeButtons();
+    }
+
+    private static void captureFrozenOrder(Build raw) {
+        for (Row row : raw.all()) {
+            if (row.header()) continue;
+
+            frozenOrder.computeIfAbsent(row.group(), key -> new ArrayList<>()).add(row.id());
+        }
+    }
+
+    private static List<FrozenEntry> captureFrozenEntries(Build raw) {
+        List<FrozenEntry> entries = new ArrayList<>();
+
+        for (Row row : raw.all()) {
+            if (!row.header()) entries.add(new FrozenEntry(row));
+        }
+
+        return entries;
+    }
+
+    public static void resetFreezeState() {
+        clearFreeze();
+    }
+
+    private static void clearFreeze() {
+        freezeMode = FreezeMode.NONE;
+        freezeAt = 0;
+        frozenOrder.clear();
+        frozenEntries = null;
+    }
+
+    /** Called from the client tick; freeze state is session-only and must not cross levels. */
+    public static void onClientLevelChanged(Level level) {
+        if (level == lastFreezeLevel) return;
+
+        lastFreezeLevel = level;
+        clearFreeze();
+    }
+
+    private void toggleGroup(String group) {
+        if (!query.isEmpty()) return;
+
+        if (!collapsed.add(group)) collapsed.remove(group);
+        rowsDirty = true;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        Font font = this.font;
+
+        if ("OFF".equals(EntityListConfig.get().master)) {
+            renderDisabled(g, font);
+            super.render(g, mouseX, mouseY, delta);
+            return;
+        }
+
+        if (search != null) search.visible = true;
+        setFreezeButtonsVisible(true);
+
+        if (shownFreezeMode != freezeMode) {
+            shownFreezeMode = freezeMode;
+            updateFreezeButtons();
+        }
+
+        Build build = rows();
+        List<Row> rows = build.visible();
+
+        // The total describes all nearby entries; while searching, group counts already show
+        // matches, so showing a filtered total under that wording would be misleading.
+        if (query.isEmpty()) {
+            int total = 0;
+            for (int count : build.counts().values()) total += count;
+
+            String totalText = Component.translatable("entitylist.list.total", total).getString();
+            drawTotal(g, font, totalText);
+        }
+
+        String closeKey = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
+        String closeText = Component.translatable("entitylist.list.close", closeKey).getString();
+        g.drawString(font, closeText, this.width / 2 - font.width(closeText) / 2, 30, HINT_COLOR, true);
+
+        int panelHeight = this.height - PANEL_TOP - PANEL_BOTTOM;
+        int contentHeight = calculateContentHeight(rows);
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - panelHeight)));
+
+        int y = PANEL_TOP - scroll;
+        int contentWidth = calculateContentWidth(build, font);
+        int left = (this.width - contentWidth) / 2;
+
+        scrollbar.geometry(left + contentWidth + 6, PANEL_TOP, panelHeight);
+        scrollbar.state(scroll, Math.max(0, contentHeight - panelHeight));
+
+        g.enableScissor(left - 2, PANEL_TOP - 2, left + contentWidth + 2, PANEL_TOP + panelHeight + 2);
+
+        for (Row row : rows) {
+            int rowH = rowHeight(row);
+            boolean visible = y + rowH > PANEL_TOP && y < PANEL_TOP + panelHeight;
+
+            if (row.header()) {
+                if (visible) {
+                    boolean hovered = query.isEmpty()
+                        && mouseX >= left - 2 && mouseX < left + contentWidth + 2
+                        && mouseY >= y && mouseY < y + rowH;
+
+                    if (hovered) g.fill(left - 2, y, left + contentWidth + 2, y + rowH, HEADER_HOVER_COLOR);
+
+                    boolean isCollapsed = query.isEmpty() && collapsed.contains(row.group());
+                    int count = build.counts().getOrDefault(row.group(), 0);
+                    String label = Component.translatable("entitylist.group." + row.group()).getString();
+                    String headerText = label + " (" + count + ")";
+                    int textX = left + (contentWidth - font.width(headerText)) / 2;
+
+                    drawCollapseSymbol(g, font, isCollapsed, left + 2, y + 4, hovered);
+                    g.drawString(font, headerText, textX, y + 4, 0xFFFFFFFF, true);
+                }
+            } else if (visible) {
+                double cursor = left;
+
+                for (Seg seg : row.segs()) {
+                    if (row.departed()) {
+                        Component text = Component.literal(seg.text()).withStyle(ChatFormatting.ITALIC);
+                        int faded = (seg.color() & 0xFFFFFF) | (DEPARTED_ALPHA << 24);
+                        g.drawString(font, text, (int) Math.round(cursor), y, faded, true);
+                    } else {
+                        g.drawString(font, seg.text(), (int) Math.round(cursor), y, seg.color(), true);
+                    }
+
+                    cursor += font.width(seg.text());
+                }
+            }
+
+            y += rowH;
+        }
+
+        g.disableScissor();
+
+        scrollbar.render(g, mouseX, mouseY);
+        drawFreezeBanner(g, font);
+
+        super.render(g, mouseX, mouseY, delta);
+    }
+
+    private void drawFreezeBanner(GuiGraphics g, Font font) {
+        if (freezeMode == FreezeMode.NONE) return;
+
+        String label = Component.translatable(freezeMode.shortKey).getString();
+        String time = FREEZE_TIME.format(Instant.ofEpochMilli(freezeAt).atZone(ZoneId.systemDefault()));
+        String text = Component.translatable("entitylist.freeze.banner", label, time).getString();
+
+        g.drawString(font, text, this.width / 2 - font.width(text) / 2, this.height - 43, FREEZE_COLOR, true);
+    }
+
+    private void drawTotal(GuiGraphics g, Font font, String text) {
+        int maxWidth = Math.max(80, this.width - 120);
+
+        if (font.width(text) > maxWidth) {
+            text = font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("..."))) + "...";
+        }
+
+        int textWidth = font.width(text);
+        int x = (this.width - textWidth) / 2;
+        int rightLimit = this.width - 100;
+
+        if (x + textWidth > rightLimit) x = rightLimit - textWidth;
+        if (x < 20) x = 20;
+
+        g.drawString(font, text, x, 16, 0xFFFFFFFF, true);
+    }
+
+    private void renderDisabled(GuiGraphics g, Font font) {
+        if (search != null) search.visible = false;
+        setFreezeButtonsVisible(false);
+
+        this.clearFocus();
+
+        scroll = 0;
+        draggingScrollbar = false;
+        scrollbar.state(0, 0);
+
+        g.drawString(font, this.title, this.width / 2 - font.width(this.title) / 2, 16, 0xFFFFFFFF, true);
+
+        String disabled = Component.translatable("entitylist.master.disabled").getString();
+        g.drawString(font, disabled, this.width / 2 - font.width(disabled) / 2, this.height / 2 - 12, 0xFFFFAA00, true);
+
+        String hint = Component.translatable("entitylist.master.disabledHint").getString();
+        g.drawString(font, hint, this.width / 2 - font.width(hint) / 2, this.height / 2 + 4, HINT_COLOR, true);
+
+        String closeKey = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
+        String closeText = Component.translatable("entitylist.list.close", closeKey).getString();
+        g.drawString(font, closeText, this.width / 2 - font.width(closeText) / 2, this.height - 24, HINT_COLOR, true);
+    }
+
+    private static int width(Row row, Font font) {
+        int width = 0;
+        for (Seg seg : row.segs()) width += font.width(seg.text());
+
+        return width;
+    }
+
+    private static int rowHeight(Row row) {
+        return row.header() ? HEADER_HEIGHT : LINE_HEIGHT;
+    }
+
+    private static void drawCollapseSymbol(GuiGraphics g, Font font, boolean collapsed,
+                                           int x, int y, boolean hovered) {
+        g.drawString(font, collapsed ? "+" : "-", x, y, hovered ? 0xFFFFFF55 : 0xFFFFFFFF, true);
+    }
+
+    private static int calculateContentHeight(List<Row> rows) {
+        int height = 0;
+        for (Row row : rows) height += rowHeight(row);
+
+        return height;
+    }
+
+    private int calculateContentWidth(Build build, Font font) {
+        int contentWidth = 180;
+
+        for (Row row : build.all()) {
+            if (row.header()) continue;
+            contentWidth = Math.max(contentWidth, width(row, font));
+        }
+
+        return Math.min(contentWidth, this.width - 40);
+    }
+
+    private String headerAt(double mouseX, double mouseY) {
+        if (!query.isEmpty()) return null;
+        if (mouseY < PANEL_TOP || mouseY >= this.height - PANEL_BOTTOM) return null;
+
+        Build build = rows();
+        Font font = this.font;
+        int contentWidth = calculateContentWidth(build, font);
+        int left = (this.width - contentWidth) / 2;
+
+        if (mouseX < left - 2 || mouseX >= left + contentWidth + 2) return null;
+
+        int panelHeight = this.height - PANEL_TOP - PANEL_BOTTOM;
+        int maxScroll = Math.max(0, calculateContentHeight(build.visible()) - panelHeight);
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+
+        int y = PANEL_TOP - scroll;
+
+        for (Row row : build.visible()) {
+            int rowH = rowHeight(row);
+
+            if (row.header() && mouseY >= y && mouseY < y + rowH) return row.group();
+
+            y += rowH;
+        }
+
+        return null;
+    }
+
+    private Build rows() {
+        if (freezeMode == FreezeMode.SCREEN || freezeMode == FreezeMode.LIST) {
+            if (frozenEntries == null) {
+                clearFreeze();
+            } else {
+                return buildFrozenRows(Minecraft.getInstance(), this.font, freezeMode == FreezeMode.LIST);
+            }
+        }
+
+        EntityListConfig cfg = EntityListConfig.get();
+        long tick = EntityListMod.tickVersion();
+
+        if (!cfg.tickCache || rowsDirty || cachedBuild == null || cachedTick != tick
+            || cachedConfigVersion != EntityListConfig.configVersion()) {
+            cachedBuild = buildRows(Minecraft.getInstance(), this.font);
+            cachedTick = tick;
+            cachedConfigVersion = EntityListConfig.configVersion();
+            rowsDirty = false;
+        }
+
+        return cachedBuild;
+    }
+
+    private Build buildRows(Minecraft mc, Font font) {
+        List<Row> visible = new ArrayList<>();
+        List<Row> all = new ArrayList<>();
+        Map<String, Integer> counts = new HashMap<>();
+        EntityListConfig cfg = EntityListConfig.get();
+        EntityCollector collector = EntityListMod.collector();
+
+        // parse the five colours once per build instead of once per row
+        int playerColor = cfg.color(cfg.playerColor, 0xFFFFFFFF);
+        int dropsColor = cfg.color(cfg.dropsColor, 0xFFFFFF55);
+        int hostileColor = cfg.color(cfg.hostileColor, 0xFFFF5555);
+        int friendlyColor = cfg.color(cfg.friendlyColor, 0xFF55FF55);
+        int otherColor = cfg.color(cfg.otherColor, 0xFFAA55FF);
+        int healthHighColor = cfg.color(cfg.healthHighColor, 0xFF55FF55);
+        int healthMediumColor = cfg.color(cfg.healthMediumColor, 0xFFFFAA00);
+        int healthLowColor = cfg.color(cfg.healthLowColor, 0xFFFF5555);
+        int distanceColor = cfg.color(cfg.distanceColor, 0xFFAAAAAA);
+        boolean distanceDynamic = cfg.distanceDynamicColor;
+        PlayerSpec playerSpec = PlayerSpec.parse(cfg.playerSpec);
+
+        if (mc.level == null || mc.player == null) return new Build(visible, all, counts);
+
+        if (cfg.showPlayers) {
+            List<AbstractClientPlayer> players = new ArrayList<>(mc.level.players());
+            players.removeIf(p -> p == null || p == mc.player || p.isRemoved());
+            players.sort(Comparator
+                .comparingDouble((AbstractClientPlayer p) -> DistanceFormat.cameraDistance(mc, p))
+                .thenComparing(p -> p.getName().getString(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(p -> p.getUUID().toString()));
+
+            List<Row> playerRows = new ArrayList<>();
+            for (AbstractClientPlayer player : players) {
+                String name = player.getName().getString();
+                String id = player.getUUID().toString();
+
+                if (!matches(name, id)) continue;
+
+                List<Seg> segs = new ArrayList<>(3);
+                segs.add(new Seg(name, playerColor));
+
+                if (playerSpec.showHealth()) {
+                    int healthColor = HealthFormat.colorFor(player, healthHighColor, healthMediumColor, healthLowColor);
+                    segs.add(new Seg(" " + HealthFormat.formatFor(player), healthColor));
+                }
+
+                if (playerSpec.showDistance()) {
+                    double distance = DistanceFormat.cameraDistance(mc, player);
+                    int color = distanceDynamic ? DistanceFormat.color(distance) : distanceColor;
+                    segs.add(new Seg(" " + DistanceFormat.text(distance), color));
+                }
+
+                playerRows.add(new Row("players", false, segs, id));
+            }
+            playerRows = applyFrozenOrder("players", playerRows);
+            addGroup(visible, all, counts, "players", playerRows);
+        }
+
+        if (collector != null) {
+            if (cfg.showDrops) {
+                List<Row> dropRows = new ArrayList<>();
+                for (Map.Entry<EntityCollector.DropKey, Integer> entry : collector.dropCounts().entrySet()) {
+                    EntityCollector.DropKey key = entry.getKey();
+                    Identifier registryId = BuiltInRegistries.ITEM.getKey(key.item());
+                    if (registryId == null) continue;
+
+                    String id = registryId.toString();
+                    String name = key.name();
+
+                    if (!matches(name, id)) continue;
+                    if (!cfg.showDisabled && !selected(cfg.allDrops, cfg.selectedDrops, id)) continue;
+
+                    List<Seg> segs = new ArrayList<>(4);
+                    segs.add(new Seg(name, dropsColor));
+                    addCountSegs(segs, cfg, entry.getValue());
+                    dropRows.add(new Row("drops", false, segs, id + "|" + name));
+                }
+                dropRows.sort(rowOrder(font));
+                dropRows = applyFrozenOrder("drops", dropRows);
+                addGroup(visible, all, counts, "drops", dropRows);
+            }
+
+            if (cfg.showEntities) {
+                Map<String, List<Row>> byCategory = new LinkedHashMap<>();
+                byCategory.put("hostile", new ArrayList<>());
+                byCategory.put("friendly", new ArrayList<>());
+                byCategory.put("other", new ArrayList<>());
+
+                for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
+                    EntityType<?> type = entry.getKey();
+                    Identifier registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    if (registryId == null) continue;
+
+                    String id = registryId.toString();
+                    String name = type.getDescription().getString();
+
+                    if (!matches(name, id)) continue;
+                    if (!cfg.showDisabled && !selected(cfg.allEntities, cfg.selectedEntities, id)) continue;
+
+                    String group = categoryKey(type);
+
+                    List<Seg> segs = new ArrayList<>(4);
+                    segs.add(new Seg(name, categoryColor(type, hostileColor, friendlyColor, otherColor)));
+                    addCountSegs(segs, cfg, entry.getValue());
+                    byCategory.get(group).add(new Row(group, false, segs, id));
+                }
+
+                for (Map.Entry<String, List<Row>> entry : byCategory.entrySet()) {
+                    List<Row> content = entry.getValue();
+                    content.sort(rowOrder(font));
+                    content = applyFrozenOrder(entry.getKey(), content);
+                    addGroup(visible, all, counts, entry.getKey(), content);
+                }
+            }
+        }
+
+        return new Build(visible, all, counts);
+    }
+
+    private Build buildFrozenRows(Minecraft mc, Font font, boolean liveValues) {
+        List<Row> visible = new ArrayList<>();
+        List<Row> all = new ArrayList<>();
+        Map<String, Integer> counts = new HashMap<>();
+        EntityListConfig cfg = EntityListConfig.get();
+
+        if (frozenEntries == null || frozenEntries.isEmpty() || mc.level == null || mc.player == null) {
+            return new Build(visible, all, counts);
+        }
+
+        Map<String, AbstractClientPlayer> playersById = new HashMap<>();
+        Map<String, Integer> dropsById = new HashMap<>();
+        Map<String, Integer> entitiesById = new HashMap<>();
+
+        if (liveValues) {
+            for (AbstractClientPlayer player : mc.level.players()) {
+                if (player == null || player == mc.player || player.isRemoved()) continue;
+                playersById.put(player.getUUID().toString(), player);
+            }
+
+            EntityCollector collector = EntityListMod.collector();
+            if (collector != null) {
+                for (Map.Entry<EntityCollector.DropKey, Integer> entry : collector.dropCounts().entrySet()) {
+                    EntityCollector.DropKey key = entry.getKey();
+                    Identifier id = BuiltInRegistries.ITEM.getKey(key.item());
+                    if (id == null) continue;
+
+                    dropsById.put(id + "|" + key.name(), entry.getValue());
+                }
+
+                for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
+                    Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entry.getKey());
+                    if (id != null) entitiesById.put(id.toString(), entry.getValue());
+                }
+            }
+        }
+
+        Map<String, List<Row>> groups = new LinkedHashMap<>();
+
+        for (FrozenEntry entry : frozenEntries) {
+            if (!groupVisible(cfg, entry.group) || !matchesFrozen(entry)) continue;
+
+            Row row;
+            if (!liveValues) {
+                row = entry.snapshot;
+            } else {
+                row = switch (entry.kind) {
+                    case PLAYER -> {
+                        AbstractClientPlayer player = playersById.get(entry.id);
+                        if (player != null) {
+                            Row current = playerRowFor(mc, cfg, font, player);
+                            entry.snapshot = current;
+                            yield current;
+                        }
+
+                        yield new Row(entry.group, false, entry.snapshot.segs(), entry.id, true);
+                    }
+                    case DROP -> countRow(entry, dropsById.getOrDefault(entry.id, 0), cfg);
+                    case ENTITY -> countRow(entry, entitiesById.getOrDefault(entry.id, 0), cfg);
+                };
+            }
+
+            groups.computeIfAbsent(entry.group, key -> new ArrayList<>()).add(row);
+        }
+
+        for (Map.Entry<String, List<Row>> group : groups.entrySet()) {
+            addGroup(visible, all, counts, group.getKey(), group.getValue());
+        }
+
+        return new Build(visible, all, counts);
+    }
+
+    private static Row countRow(FrozenEntry entry, int count, EntityListConfig cfg) {
+        List<Seg> segs = new ArrayList<>(4);
+        segs.add(new Seg(entry.name, entry.nameColor));
+        addCountSegs(segs, cfg, count);
+
+        return new Row(entry.group, false, segs, entry.id);
+    }
+
+    private static boolean groupVisible(EntityListConfig cfg, String group) {
+        return switch (group) {
+            case "players" -> cfg.showPlayers;
+            case "drops" -> cfg.showDrops;
+            default -> cfg.showEntities;
+        };
+    }
+
+    private boolean matchesFrozen(FrozenEntry entry) {
+        if (query.isEmpty()) return true;
+
+        return entry.name.toLowerCase(Locale.ROOT).contains(query)
+            || entry.id.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private static Row playerRowFor(Minecraft mc, EntityListConfig cfg, Font font, AbstractClientPlayer player) {
+        String name = player.getName().getString();
+        String id = player.getUUID().toString();
+        int playerColor = cfg.color(cfg.playerColor, 0xFFFFFFFF);
+        PlayerSpec spec = PlayerSpec.parse(cfg.playerSpec);
+
+        List<Seg> segs = new ArrayList<>(3);
+        segs.add(new Seg(name, playerColor));
+
+        if (spec.showHealth()) {
+            int color = HealthFormat.colorFor(player,
+                cfg.color(cfg.healthHighColor, 0xFF55FF55),
+                cfg.color(cfg.healthMediumColor, 0xFFFFAA00),
+                cfg.color(cfg.healthLowColor, 0xFFFF5555));
+            segs.add(new Seg(" " + HealthFormat.formatFor(player), color));
+        }
+
+        if (spec.showDistance()) {
+            double distance = DistanceFormat.cameraDistance(mc, player);
+            int color = cfg.distanceDynamicColor
+                ? DistanceFormat.color(distance)
+                : cfg.color(cfg.distanceColor, 0xFFAAAAAA);
+            segs.add(new Seg(" " + DistanceFormat.text(distance), color));
+        }
+
+        return new Row("players", false, segs, id);
+    }
+
+    /**
+     * Freeze sort keeps the established order per group and puts rows that were never seen before
+     * at the front of that group. Values in those rows remain live.
+     */
+    private static List<Row> applyFrozenOrder(String group, List<Row> content) {
+        if (freezeMode != FreezeMode.SORT) return content;
+
+        List<String> order = frozenOrder.computeIfAbsent(group, key -> new ArrayList<>());
+        Set<String> known = new HashSet<>(order);
+        List<Row> fresh = new ArrayList<>();
+
+        for (Row row : content) {
+            if (!known.contains(row.id())) fresh.add(row);
+        }
+
+        List<Row> result = new ArrayList<>(fresh);
+        Map<String, Row> byId = new HashMap<>();
+        for (Row row : content) byId.put(row.id(), row);
+
+        for (String id : order) {
+            Row row = byId.get(id);
+            if (row != null) result.add(row);
+        }
+
+        if (!fresh.isEmpty()) {
+            List<String> freshIds = new ArrayList<>(fresh.size());
+            for (Row row : fresh) freshIds.add(row.id());
+            order.addAll(0, freshIds);
+        }
+
+        return result;
+    }
+
+    /** Sort by the name only, counts change often and must not reorder the list. */
+    private static Comparator<Row> rowOrder(Font font) {
+        return Comparator.comparingInt((Row row) -> -font.width(row.segs().isEmpty() ? "" : row.segs().get(0).text()))
+            .thenComparing(row -> row.segs().isEmpty() ? "" : row.segs().get(0).text(), String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(Row::id);
+    }
+
+    private void addGroup(List<Row> visible, List<Row> all, Map<String, Integer> counts, String group, List<Row> content) {
+        if (content.isEmpty()) return;
+
+        counts.merge(group, content.size(), Integer::sum);
+        all.add(new Row(group, true, List.of(), ""));
+        all.addAll(content);
+
+        visible.add(new Row(group, true, List.of(), ""));
+
+        if (!collapsed.contains(group) || !query.isEmpty()) visible.addAll(content);
+    }
+
+    private boolean matches(String name, String id) {
+        if (query.isEmpty()) return true;
+
+        return name.toLowerCase(Locale.ROOT).contains(query) || id.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private static boolean selected(boolean all, List<String> ids, String id) {
+        return all || (ids != null && ids.contains(id));
+    }
+
+    private static String categoryKey(EntityType<?> type) {
+        MobCategory category = type.getCategory();
+        if (category == null) return "other";
+
+        return switch (category) {
+            case MONSTER -> "hostile";
+            case CREATURE, AMBIENT, AXOLOTLS, WATER_CREATURE, WATER_AMBIENT, UNDERGROUND_WATER_CREATURE -> "friendly";
+            default -> "other";
+        };
+    }
+
+    private static int categoryColor(EntityType<?> type, int hostileColor, int friendlyColor, int otherColor) {
+        return switch (categoryKey(type)) {
+            case "hostile" -> hostileColor;
+            case "friendly" -> friendlyColor;
+            default -> otherColor;
+        };
+    }
+
+    private static void addCountSegs(List<Seg> segs, EntityListConfig cfg, int count) {
+        int countColor = cfg.color(cfg.countColor, 0xFFFFFFFF);
+        String style = cfg.countStyle == null ? "x3" : cfg.countStyle;
+
+        if (style.startsWith("[")) {
+            int bracketColor = cfg.color(cfg.bracketColor, 0xFFFFFFFF);
+            segs.add(new Seg(" [", bracketColor));
+            segs.add(new Seg("x" + count, countColor));
+            segs.add(new Seg("]", bracketColor));
+        } else {
+            segs.add(new Seg(" x" + count, countColor));
+        }
+    }
+
+    private void clearSearchFocus(double mouseX, double mouseY) {
+        if (search != null && search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
+            search.setFocused(false);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
+        if (System.currentTimeMillis() < ignoreClicksUntil) return true;
+        if ("OFF".equals(EntityListConfig.get().master)) return super.mouseClicked(click, doubled);
+
+        clearSearchFocus(click.x(), click.y());
+
+        // SDL button ids: 1 = left, 2 = middle, 3 = right
+        if (click.button() == 1) {
+            if (scrollbar.contains(click.x(), click.y())) {
+                scrollbar.beginDrag(click.y());
+                scroll = scrollbar.scrollForMouse(click.y());
+                draggingScrollbar = true;
+                return true;
+            }
+
+            // a click anywhere else cancels a stale drag from a missed release
+            draggingScrollbar = false;
+
+            String group = headerAt(click.x(), click.y());
+
+            if (group != null) {
+                toggleGroup(group);
+                return true;
+            }
+        }
+
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent click, double offsetX, double offsetY) {
+        if (draggingScrollbar) {
+            scroll = scrollbar.scrollForMouse(click.y());
+            return true;
+        }
+
+        return super.mouseDragged(click, offsetX, offsetY);
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent click) {
+        if (draggingScrollbar && click.button() == 1) {
+            draggingScrollbar = false;
+            return true;
+        }
+
+        return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        if ("OFF".equals(EntityListConfig.get().master)) {
+            return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+        }
+
+        if (mouseY >= PANEL_TOP && mouseY < this.height - PANEL_BOTTOM) {
+            scroll -= (int) (vertical * LINE_HEIGHT * 3);
+            return true;
+        }
+
+        return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+    }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if ((search == null || !search.isFocused()) && EntityListMod.OPEN_LIST.matches(event)) {
+            this.onClose();
+            return true;
+        }
+
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void removed() {
+        if (!EntityListConfig.get().keepFreeze) clearFreeze();
+
+        super.removed();
+    }
+}

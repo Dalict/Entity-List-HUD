@@ -1,0 +1,16 @@
+{
+  "pack": {
+    "description": {
+      "text": "Entity List HUD resources"
+    },
+    "min_format": [97, 1],
+    "max_format": [97, 1]
+  },
+  "language": {
+    "lzh": {
+      "name": "文言",
+      "region": "華夏",
+      "bidirectional": false
+    }
+  }
+}

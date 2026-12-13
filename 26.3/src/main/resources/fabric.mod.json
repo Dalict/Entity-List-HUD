@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "entitylist",
+  "version": "${version}",
+  "name": "Entity List HUD",
+  "description": "Displays players, dropped items and loaded entities in a compact list, with adjustable position, colors and per category line limits.",
+  "authors": [
+    "Dalict"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/project/entity-list-hud",
+    "sources": "https://github.com/Dalict/Minecraft-EntityListHUD",
+    "issues": "https://github.com/Dalict/Minecraft-EntityListHUD/issues",
+    "modrinth": "https://modrinth.com/project/entity-list-hud"
+  },
+  "license": "MIT",
+  "icon": "assets/entitylist/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.dalict.elist.EntityListMod"
+    ],
+    "modmenu": [
+      "com.dalict.elist.compat.ModMenuIntegration"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_compat}",
+    "fabric-rendering-v1": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-key-mapping-api-v1": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
