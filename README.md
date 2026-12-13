@@ -10,8 +10,6 @@
 
 [简体中文](README_CN.md)
 
-> **Version branches:** Each branch folder is named after the exact Minecraft range it builds. See [VERSION_BRANCHES.md](VERSION_BRANCHES.md) for the current compatibility matrix.
-
 ## Purpose and Overview
 
 Entity List HUD is a very lightweight HUD mod that helps you see any entity loaded around you. It shows them in a compact list at the edge of the screen, and a full-screen GUI lets you view every entity.
