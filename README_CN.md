@@ -10,8 +10,6 @@
 
 [English](README.md)
 
-> **版本分支约定：** 分支文件夹名就是这套代码实际能构建的 Minecraft 版本范围。当前兼容矩阵见 [VERSION_BRANCHES.md](VERSION_BRANCHES.md)。
-
 ## 定位和介绍
 
 这是一个非常轻量化的 HUD 模组，它可以帮助你显示你周边已加载的任何实体，以紧凑列表形式在屏幕边缘显示，以及全屏 GUI 查看所有实体。
