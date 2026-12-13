@@ -79,6 +79,7 @@ public abstract class PickerScreen extends Screen {
     private List<Row> cachedEnabledRows;
     private List<Row> cachedDisabledRows;
     private long ignoreClicksUntil;
+    private boolean skipBackground;
     private boolean keyboardAction;
 
     protected PickerScreen(Component title) {
@@ -298,7 +299,22 @@ public abstract class PickerScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        if (!skipBackground) super.renderBackground(g, mouseX, mouseY, delta);
+    }
+
+    private void renderWidgets(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        skipBackground = true;
+        try {
+            super.render(g, mouseX, mouseY, delta);
+        } finally {
+            skipBackground = false;
+        }
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.renderBackground(g, mouseX, mouseY, delta);
         g.drawString(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 12, 0xFFFFFFFF, true);
 
         int paneW = (this.width - 3 * GAP) / 2;
@@ -308,7 +324,7 @@ public abstract class PickerScreen extends Screen {
         renderPane(g, 0, leftX, paneW, mouseX, mouseY);
         renderPane(g, 1, rightX, paneW, mouseX, mouseY);
 
-        super.render(g, mouseX, mouseY, delta);
+        renderWidgets(g, mouseX, mouseY, delta);
     }
 
     private void renderPane(GuiGraphics g, int side, int x, int paneW, int mouseX, int mouseY) {

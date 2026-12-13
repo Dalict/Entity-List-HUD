@@ -132,6 +132,7 @@ public class FullListScreen extends Screen {
     private boolean rowsDirty = true;
     private boolean shownBefore;
     private long ignoreClicksUntil;
+    private boolean skipBackground;
 
     public FullListScreen() {
         super(Component.translatable("entitylist.name"));
@@ -303,12 +304,27 @@ public class FullListScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        if (!skipBackground) super.renderBackground(g, mouseX, mouseY, delta);
+    }
+
+    private void renderWidgets(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        skipBackground = true;
+        try {
+            super.render(g, mouseX, mouseY, delta);
+        } finally {
+            skipBackground = false;
+        }
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.renderBackground(g, mouseX, mouseY, delta);
         Font font = this.font;
 
         if ("OFF".equals(EntityListConfig.get().master)) {
             renderDisabled(g, font);
-            super.render(g, mouseX, mouseY, delta);
+            renderWidgets(g, mouseX, mouseY, delta);
             return;
         }
 
@@ -395,7 +411,7 @@ public class FullListScreen extends Screen {
         scrollbar.render(g, mouseX, mouseY);
         drawFreezeBanner(g, font);
 
-        super.render(g, mouseX, mouseY, delta);
+        renderWidgets(g, mouseX, mouseY, delta);
     }
 
     private void drawFreezeBanner(GuiGraphics g, Font font) {

@@ -557,8 +557,8 @@ public abstract class PickerScreen extends Screen {
 
         clearSearchFocus(click.x(), click.y());
 
-        // SDL button ids: 1 = left, 2 = middle, 3 = right
-        if (click.button() == 1) {
+        // Mouse button 0 = left, 1 = right, 2 = middle
+        if (click.button() == 0) {
             lastClickX = click.x();
             lastClickY = click.y();
             if (enabledBar.contains(click.x(), click.y())) {
@@ -613,7 +613,7 @@ public abstract class PickerScreen extends Screen {
 
     @Override
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent click) {
-        if (draggingSide >= 0 && click.button() == 1) {
+        if (draggingSide >= 0 && click.button() == 0) {
             draggingSide = -1;
             return true;
         }
