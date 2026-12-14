@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Ausblendrichtung",
   "entitylist.limitHide.up": "Oben",
   "entitylist.limitHide.down": "Unten",
-  "entitylist.setting.limitHide.tooltip": "Welche Seite der HUD-Liste wird ausgeblendet, wenn das Zeilenlimit überschritten wird. Unten blendet die unteren Zeilen aus, oben die oberen."
+  "entitylist.setting.limitHide.tooltip": "Welche Seite der HUD-Liste wird ausgeblendet, wenn das Zeilenlimit überschritten wird. Unten blendet die unteren Zeilen aus, oben die oberen.",
+  "modmenu.descriptionTranslation.entitylist": "Ein leichtgewichtiges HUD, das geladene Spieler, abgelegte Gegenstände und Entitäten in deiner Umgebung auflistet."
 }

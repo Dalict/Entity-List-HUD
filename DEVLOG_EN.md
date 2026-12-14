@@ -2,6 +2,12 @@
 
 Records every development change and test build.
 
+## 1.2.22 — 2026-12-14
+
+- Added: the ModMenu description translation key `modmenu.descriptionTranslation.entitylist` in all 27 languages
+- Classical Chinese description: `方圆有界，所见皆录。`
+- Adjusted: the `fabric.mod.json` fallback description now uses the lightweight HUD summary
+
 ## 1.2.21 — 2026-12-13
 
 - Added: HUD player-section placement with Auto, Top, and Bottom. Auto follows the anchor: top/middle anchors put players on top, bottom anchors put them on the bottom

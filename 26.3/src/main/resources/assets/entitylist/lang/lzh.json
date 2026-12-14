@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "限隱",
   "entitylist.limitHide.up": "上",
   "entitylist.limitHide.down": "下",
-  "entitylist.setting.limitHide.tooltip": "懸浮幕逾行限時，所隱之向。向下隱底行，向上隱頂行。"
+  "entitylist.setting.limitHide.tooltip": "懸浮幕逾行限時，所隱之向。向下隱底行，向上隱頂行。",
+  "modmenu.descriptionTranslation.entitylist": "方圆有界，所见皆录。"
 }

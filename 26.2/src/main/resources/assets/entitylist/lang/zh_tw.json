@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "限制隱藏",
   "entitylist.limitHide.up": "上",
   "entitylist.limitHide.down": "下",
-  "entitylist.setting.limitHide.tooltip": "HUD 列表超過列數限制時從哪一側隱藏。向下隱藏底部列，向上隱藏頂部列。"
+  "entitylist.setting.limitHide.tooltip": "HUD 列表超過列數限制時從哪一側隱藏。向下隱藏底部列，向上隱藏頂部列。",
+  "modmenu.descriptionTranslation.entitylist": "一個輕量級 HUD，可顯示周遭已載入的玩家、掉落物和實體。"
 }

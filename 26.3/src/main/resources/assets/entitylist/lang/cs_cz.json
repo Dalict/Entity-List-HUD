@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Směr skrývání",
   "entitylist.limitHide.up": "Nahoru",
   "entitylist.limitHide.down": "Dolů",
-  "entitylist.setting.limitHide.tooltip": "Která strana seznamu HUD se skryje při překročení limitu řádků. Dolů skrývá spodní řádky, nahoru horní."
+  "entitylist.setting.limitHide.tooltip": "Která strana seznamu HUD se skryje při překročení limitu řádků. Dolů skrývá spodní řádky, nahoru horní.",
+  "modmenu.descriptionTranslation.entitylist": "Odlehčený HUD, který zobrazuje načtené hráče, odhozené předměty a entity kolem vás."
 }

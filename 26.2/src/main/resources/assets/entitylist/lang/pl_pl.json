@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Kierunek ukrywania",
   "entitylist.limitHide.up": "W górę",
   "entitylist.limitHide.down": "W dół",
-  "entitylist.setting.limitHide.tooltip": "Która strona listy HUD jest ukrywana po przekroczeniu limitu wierszy. Dół ukrywa dolne wiersze, góra górne."
+  "entitylist.setting.limitHide.tooltip": "Która strona listy HUD jest ukrywana po przekroczeniu limitu wierszy. Dół ukrywa dolne wiersze, góra górne.",
+  "modmenu.descriptionTranslation.entitylist": "Lekki HUD wyświetlający wczytanych graczy, upuszczone przedmioty i encje wokół ciebie."
 }

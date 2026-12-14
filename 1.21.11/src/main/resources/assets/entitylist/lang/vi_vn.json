@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Hướng ẩn",
   "entitylist.limitHide.up": "Lên",
   "entitylist.limitHide.down": "Xuống",
-  "entitylist.setting.limitHide.tooltip": "Bên nào của danh sách HUD bị ẩn khi vượt giới hạn hàng. Xuống ẩn các hàng dưới; lên ẩn các hàng trên."
+  "entitylist.setting.limitHide.tooltip": "Bên nào của danh sách HUD bị ẩn khi vượt giới hạn hàng. Xuống ẩn các hàng dưới; lên ẩn các hàng trên.",
+  "modmenu.descriptionTranslation.entitylist": "Một HUD nhẹ hiển thị người chơi, vật phẩm rơi và thực thể đã tải xung quanh bạn."
 }

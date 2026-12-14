@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "숨김 방향",
   "entitylist.limitHide.up": "위",
   "entitylist.limitHide.down": "아래",
-  "entitylist.setting.limitHide.tooltip": "HUD 행 제한을 초과할 때 목록의 어느 쪽을 숨길지 정합니다. 아래는 아래쪽 행, 위는 위쪽 행을 숨깁니다."
+  "entitylist.setting.limitHide.tooltip": "HUD 행 제한을 초과할 때 목록의 어느 쪽을 숨길지 정합니다. 아래는 아래쪽 행, 위는 위쪽 행을 숨깁니다.",
+  "modmenu.descriptionTranslation.entitylist": "주변에 로드된 플레이어, 떨어진 아이템, 엔티티를 목록으로 보여주는 가벼운 HUD입니다."
 }

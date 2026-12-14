@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Direcția de ascundere",
   "entitylist.limitHide.up": "Sus",
   "entitylist.limitHide.down": "Jos",
-  "entitylist.setting.limitHide.tooltip": "Ce parte a listei HUD este ascunsă când se depășește limita de rânduri. Jos ascunde rândurile de jos; sus, pe cele de sus."
+  "entitylist.setting.limitHide.tooltip": "Ce parte a listei HUD este ascunsă când se depășește limita de rânduri. Jos ascunde rândurile de jos; sus, pe cele de sus.",
+  "modmenu.descriptionTranslation.entitylist": "Un HUD ușor care afișează jucătorii, obiectele căzute și entitățile încărcate din jurul tău."
 }

@@ -3,7 +3,7 @@
   "id": "entitylist",
   "version": "${version}",
   "name": "Entity List HUD",
-  "description": "Displays players, dropped items and loaded entities in a compact list, with adjustable position, colors and per category line limits.",
+  "description": "A lightweight HUD that lists loaded players, dropped items, and entities around you.",
   "authors": [
     "Dalict"
   ],

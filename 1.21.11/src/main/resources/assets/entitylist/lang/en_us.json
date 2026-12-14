@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Limit hide",
   "entitylist.limitHide.up": "Up",
   "entitylist.limitHide.down": "Down",
-  "entitylist.setting.limitHide.tooltip": "Which side of the HUD list is hidden when it exceeds the row limit. Down hides the bottom rows; Up hides the top rows."
+  "entitylist.setting.limitHide.tooltip": "Which side of the HUD list is hidden when it exceeds the row limit. Down hides the bottom rows; Up hides the top rows.",
+  "modmenu.descriptionTranslation.entitylist": "A lightweight HUD that lists loaded players, dropped items, and entities around you."
 }

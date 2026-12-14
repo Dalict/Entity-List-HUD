@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Verbergrichting",
   "entitylist.limitHide.up": "Omhoog",
   "entitylist.limitHide.down": "Omlaag",
-  "entitylist.setting.limitHide.tooltip": "Welke kant van de HUD-lijst wordt verborgen bij overschrijding van de rijenlimiet. Omlaag verbergt de onderste rijen; omhoog de bovenste."
+  "entitylist.setting.limitHide.tooltip": "Welke kant van de HUD-lijst wordt verborgen bij overschrijding van de rijenlimiet. Omlaag verbergt de onderste rijen; omhoog de bovenste.",
+  "modmenu.descriptionTranslation.entitylist": "Een lichtgewicht HUD die geladen spelers, gedropte voorwerpen en entiteiten om je heen toont."
 }

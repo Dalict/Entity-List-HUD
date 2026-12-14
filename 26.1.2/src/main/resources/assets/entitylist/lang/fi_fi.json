@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Piilotussuunta",
   "entitylist.limitHide.up": "Ylös",
   "entitylist.limitHide.down": "Alas",
-  "entitylist.setting.limitHide.tooltip": "Kumpi HUD-listan puoli piilotetaan, kun riviraja ylittyy. Alas piilottaa alimmat rivit; ylös ylimmät."
+  "entitylist.setting.limitHide.tooltip": "Kumpi HUD-listan puoli piilotetaan, kun riviraja ylittyy. Alas piilottaa alimmat rivit; ylös ylimmät.",
+  "modmenu.descriptionTranslation.entitylist": "Kevyt HUD, joka listaa ladatut pelaajat, pudonneet esineet ja entiteetit ympärilläsi."
 }

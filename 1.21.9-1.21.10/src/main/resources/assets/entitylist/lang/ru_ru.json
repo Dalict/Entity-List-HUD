@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Направление скрытия",
   "entitylist.limitHide.up": "Вверх",
   "entitylist.limitHide.down": "Вниз",
-  "entitylist.setting.limitHide.tooltip": "Какая сторона списка HUD скрывается при превышении лимита строк. Вниз скрывает нижние строки, вверх — верхние."
+  "entitylist.setting.limitHide.tooltip": "Какая сторона списка HUD скрывается при превышении лимита строк. Вниз скрывает нижние строки, вверх — верхние.",
+  "modmenu.descriptionTranslation.entitylist": "Лёгкий HUD, отображающий загруженных игроков, выпавшие предметы и сущности вокруг вас."
 }

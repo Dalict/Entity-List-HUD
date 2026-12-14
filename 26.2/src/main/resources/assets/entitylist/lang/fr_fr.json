@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Sens du masquage",
   "entitylist.limitHide.up": "Haut",
   "entitylist.limitHide.down": "Bas",
-  "entitylist.setting.limitHide.tooltip": "Quel côté de la liste du HUD est masqué lorsque la limite de lignes est dépassée. Bas masque les lignes inférieures ; haut, les supérieures."
+  "entitylist.setting.limitHide.tooltip": "Quel côté de la liste du HUD est masqué lorsque la limite de lignes est dépassée. Bas masque les lignes inférieures ; haut, les supérieures.",
+  "modmenu.descriptionTranslation.entitylist": "Un HUD léger qui affiche les joueurs, les objets au sol et les entités chargées autour de vous."
 }

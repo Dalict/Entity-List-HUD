@@ -53,10 +53,10 @@ cd 26.4
 ./gradlew build
 ```
 
-当前 `1.2.21` 的构建产物统一归档在：
+当前 `1.2.22` 的构建产物统一归档在：
 
 ```text
-dist/1.2.21/
+dist/1.2.22/
 ```
 
 每个 jar 的 `fabric.mod.json` 只声明对应的目标 Minecraft 版本。

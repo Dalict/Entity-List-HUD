@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Arah sembunyikan",
   "entitylist.limitHide.up": "Atas",
   "entitylist.limitHide.down": "Bawah",
-  "entitylist.setting.limitHide.tooltip": "Sisi daftar HUD mana yang disembunyikan saat melewati batas baris. Bawah menyembunyikan baris bawah; atas menyembunyikan baris atas."
+  "entitylist.setting.limitHide.tooltip": "Sisi daftar HUD mana yang disembunyikan saat melewati batas baris. Bawah menyembunyikan baris bawah; atas menyembunyikan baris atas.",
+  "modmenu.descriptionTranslation.entitylist": "HUD ringan yang menampilkan pemain, item jatuh, dan entitas yang dimuat di sekitar Anda."
 }

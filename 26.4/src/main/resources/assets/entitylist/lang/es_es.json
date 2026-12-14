@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Dirección de ocultación",
   "entitylist.limitHide.up": "Arriba",
   "entitylist.limitHide.down": "Abajo",
-  "entitylist.setting.limitHide.tooltip": "Qué lado de la lista del HUD se oculta al superar el límite de filas. Abajo oculta las filas inferiores; arriba, las superiores."
+  "entitylist.setting.limitHide.tooltip": "Qué lado de la lista del HUD se oculta al superar el límite de filas. Abajo oculta las filas inferiores; arriba, las superiores.",
+  "modmenu.descriptionTranslation.entitylist": "Un HUD ligero que muestra los jugadores, objetos caídos y entidades cargadas a tu alrededor."
 }

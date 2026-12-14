@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Gizleme yönü",
   "entitylist.limitHide.up": "Yukarı",
   "entitylist.limitHide.down": "Aşağı",
-  "entitylist.setting.limitHide.tooltip": "HUD satır sınırı aşıldığında listenin hangi tarafının gizleneceği. Aşağı alt satırları, yukarı üst satırları gizler."
+  "entitylist.setting.limitHide.tooltip": "HUD satır sınırı aşıldığında listenin hangi tarafının gizleneceği. Aşağı alt satırları, yukarı üst satırları gizler.",
+  "modmenu.descriptionTranslation.entitylist": "Çevrenizdeki yüklenmiş oyuncuları, yere düşen eşyaları ve varlıkları listeleyen hafif bir HUD."
 }

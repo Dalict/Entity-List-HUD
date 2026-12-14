@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "ทิศทางการซ่อน",
   "entitylist.limitHide.up": "ขึ้น",
   "entitylist.limitHide.down": "ลง",
-  "entitylist.setting.limitHide.tooltip": "ด้านใดของรายการ HUD ที่จะซ่อนเมื่อเกินขีดจำกัดแถว ลงจะซ่อนแถวล่าง ขึ้นจะซ่อนแถวบน"
+  "entitylist.setting.limitHide.tooltip": "ด้านใดของรายการ HUD ที่จะซ่อนเมื่อเกินขีดจำกัดแถว ลงจะซ่อนแถวล่าง ขึ้นจะซ่อนแถวบน",
+  "modmenu.descriptionTranslation.entitylist": "HUD น้ำหนักเบาที่แสดงรายชื่อผู้เล่น ไอเทมที่ตก และเอนทิตีที่โหลดอยู่รอบตัวคุณ"
 }

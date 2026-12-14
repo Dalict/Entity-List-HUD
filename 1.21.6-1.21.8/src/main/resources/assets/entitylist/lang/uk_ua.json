@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Напрямок приховування",
   "entitylist.limitHide.up": "Вгору",
   "entitylist.limitHide.down": "Вниз",
-  "entitylist.setting.limitHide.tooltip": "Який бік списку HUD приховується при перевищенні ліміту рядків. Вниз приховує нижні рядки, вгору — верхні."
+  "entitylist.setting.limitHide.tooltip": "Який бік списку HUD приховується при перевищенні ліміту рядків. Вниз приховує нижні рядки, вгору — верхні.",
+  "modmenu.descriptionTranslation.entitylist": "Легкий HUD, що показує завантажених гравців, викинуті предмети та сутності навколо вас."
 }

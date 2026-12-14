@@ -140,5 +140,6 @@
   "entitylist.setting.limitHide": "Döljriktning",
   "entitylist.limitHide.up": "Upp",
   "entitylist.limitHide.down": "Ner",
-  "entitylist.setting.limitHide.tooltip": "Vilken sida av HUD-listan som döljs när radgränsen överskrids. Ned döljer de nedre raderna; upp de övre."
+  "entitylist.setting.limitHide.tooltip": "Vilken sida av HUD-listan som döljs när radgränsen överskrids. Ned döljer de nedre raderna; upp de övre.",
+  "modmenu.descriptionTranslation.entitylist": "En lättvikts-HUD som listar laddade spelare, tappade föremål och entiteter omkring dig."
 }
