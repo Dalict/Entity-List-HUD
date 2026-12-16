@@ -7,7 +7,6 @@ Records every development change and test build.
 - Adjusted: swapped the settings footer buttons to Reset all on the left and Done on the right, avoiding accidental Reset all clicks when trying to close with Done
 - Adjusted: the Reset all confirmation now uses the title "Reset all?" and the vanilla `selectServer.deleteWarning` body with the localized "Entity List HUD's current settings" target
 - Added: reset confirmation title and warning target translations across all 27 languages, bringing the language key count to 145
-- Added: the Entity List HUD version porting wizard (`tools/version_port_wizard.py` and launcher)
 - Added: the new Minecraft version porting and build guide `docs/VERSION_UPGRADE_GUIDE.zh-CN.md`
 - Note: the 1.2.22 source and release stay unchanged; these changes ship as 1.2.23
 

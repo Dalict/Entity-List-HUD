@@ -7,7 +7,6 @@
 - 调整：Entity List HUD 设置界面底部按钮顺序改为左侧“全部重置”、右侧“完成”，避免想点完成退出时误触全部重置
 - 调整：全部重置二次确认标题改为“全部重置？”，正文使用原版 `selectServer.deleteWarning` 字段并显示“Entity List HUD的当前设置”警告文本
 - 新增：27 种语言补齐重置确认标题和警告对象文案，语言键总数达到 145
-- 新增：Entity List HUD 版本移植向导工具 `tools/version_port_wizard.py` 与 `启动版本移植向导.bat`
 - 新增：新 Minecraft 版本适配与构建指南 `docs/VERSION_UPGRADE_GUIDE.zh-CN.md`
 - 说明：1.2.22 的源码和 Release 保持原样，本次修改作为新版本 1.2.23 发布
 
