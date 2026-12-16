@@ -2,6 +2,12 @@
 
 Records every development change and test build.
 
+## 1.3.0 — 2026-12-16
+
+- Adjusted: players, entities, and dropped items that still exist in the world but are hidden by line limits, filters, or switches now appear instantly when they re-enter the visible list due to sorting or visibility changes, without playing an entrance animation
+- Adjusted: only genuinely new detections play the fade/slide-in animation, and only genuinely disappeared objects play the exit fade
+- Note: objects present on the previous state are tracked even while hidden, so hidden players that enter the top 10 due to distance changes snap into place without an entrance animation
+
 ## 1.2.23 — 2026-12-16
 
 - Adjusted: swapped the settings footer buttons to Reset all on the left and Done on the right, avoiding accidental Reset all clicks when trying to close with Done

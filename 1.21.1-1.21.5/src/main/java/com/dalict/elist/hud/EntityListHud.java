@@ -58,8 +58,7 @@ public class EntityListHud implements HudRenderCallback {
         }
     }
 
-    private record BuildResult(List<Line> players, List<Line> section, Set<String> present,
-                               Set<String> trimmedPlayers, Line more) {
+    private record BuildResult(List<Line> players, List<Line> section, Set<String> present, Line more) {
     }
 
     private static final class Anim {
@@ -71,6 +70,8 @@ public class EntityListHud implements HudRenderCallback {
     }
 
     private final Map<String, Anim> animations = new HashMap<>();
+    /** Keys present in the world on the previous state, including rows hidden by config or limits. */
+    private final Set<String> presentBefore = new HashSet<>();
     private net.minecraft.world.level.Level lastLevel;
     private long cachedTick = Long.MIN_VALUE;
     private int cachedConfigVersion = -1;
@@ -169,6 +170,7 @@ public class EntityListHud implements HudRenderCallback {
             Anim anim = animations.get(line.key());
             if (anim == null) {
                 anim = new Anim();
+                if (presentBefore.contains(line.key())) anim.hidden = 0f;
                 anim.updatedAt = now;
                 animations.put(line.key(), anim);
             } else if (anim.leaving) {
@@ -188,6 +190,7 @@ public class EntityListHud implements HudRenderCallback {
             Anim anim = animations.get(line.key());
             if (anim == null) {
                 anim = new Anim();
+                if (presentBefore.contains(line.key())) anim.hidden = 0f;
                 anim.updatedAt = now;
                 animations.put(line.key(), anim);
             } else if (anim.leaving) {
@@ -199,6 +202,9 @@ public class EntityListHud implements HudRenderCallback {
             // the line keeps the distance it had on the last frame before the player disappears
             anim.line = line;
         }
+
+        presentBefore.clear();
+        presentBefore.addAll(built.present());
 
         if (!cfg.animate) {
             clearAnimations();
@@ -225,11 +231,7 @@ public class EntityListHud implements HudRenderCallback {
 
                 // still in the world but hidden by a switch, a selection or the line limit:
                 // remove it without playing an exit animation
-                if (key.startsWith("p:")) {
-                    if (built.trimmedPlayers().contains(key)) return true;
-                } else if (built.present().contains(key)) {
-                    return true;
-                }
+                if (built.present().contains(key)) return true;
 
                 if (!anim.leaving) {
                     anim.leaving = true;
@@ -375,6 +377,7 @@ public class EntityListHud implements HudRenderCallback {
 
     private void clearAnimations() {
         animations.clear();
+        presentBefore.clear();
         animationBaseline = true;
     }
 
@@ -404,7 +407,6 @@ public class EntityListHud implements HudRenderCallback {
         List<Line> players = new ArrayList<>();
         List<Line> section = new ArrayList<>();
         Set<String> present = new HashSet<>();
-        Set<String> trimmedPlayers = new HashSet<>();
         int hidden = 0;
 
         // parse the colours once per build instead of once per line
@@ -423,7 +425,7 @@ public class EntityListHud implements HudRenderCallback {
         int hiddenHintColor = cfg.color(cfg.hiddenHintColor, 0xFFAAAAAA);
         PlayerSpec playerSpec = PlayerSpec.parse(cfg.playerSpec);
 
-        if (cfg.showPlayers && mc.level != null && mc.player != null) {
+        if (mc.level != null && mc.player != null) {
             List<AbstractClientPlayer> list = new ArrayList<>(mc.level.players());
             list.removeIf(p -> p == null || p == mc.player || p.isRemoved());
             list.sort(Comparator
@@ -435,10 +437,11 @@ public class EntityListHud implements HudRenderCallback {
 
             for (int i = 0; i < list.size(); i++) {
                 AbstractClientPlayer player = list.get(i);
+                present.add("p:" + player.getUUID());
 
+                if (!cfg.showPlayers) continue;
                 if (i >= limit) {
                     hidden++;
-                    trimmedPlayers.add("p:" + player.getUUID());
                     continue;
                 }
                 players.add(playerLine(mc, playerColors, playerSpec, font, player));
@@ -498,7 +501,7 @@ public class EntityListHud implements HudRenderCallback {
             more = new Line(MORE_KEY, List.of(new Seg(text, hiddenHintColor)), font.width(text));
         }
 
-        return new BuildResult(players, section, present, trimmedPlayers, more);
+        return new BuildResult(players, section, present, more);
     }
 
     private Line playerLine(Minecraft mc, PlayerColors colors, PlayerSpec spec, Font font, AbstractClientPlayer player) {
