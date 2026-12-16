@@ -71,6 +71,7 @@ public class EntityListMod implements ClientModInitializer {
             FullListScreen.onClientLevelChanged(client.level);
 
             if (collector != null) collector.tick(client, masterOn);
+            FullListScreen.tickFrozenList(client);
 
             while (OPEN_LIST.consumeClick()) {
                 if (client.gui.screen() == null) openList(client);

@@ -2,6 +2,11 @@
 
 Records every development change and test build.
 
+## 1.3.1 — 2026-12-16
+
+- Fixed: with "keep frozen state after leaving the full-screen list" enabled and Freeze List active, frozen player snapshots now keep updating in the background while the H screen is closed; if a player leaves, reopening the screen shows their last actual distance and health instead of the stale data from when the screen was closed
+- Note: only Freeze List keeps updating frozen player snapshots in the background; Freeze Frame remains fully frozen, and Freeze Sort still only locks the ordering
+
 ## 1.3.0 — 2026-12-16
 
 - Adjusted: players, entities, and dropped items that still exist in the world but are hidden by line limits, filters, or switches now appear instantly when they re-enter the visible list due to sorting or visibility changes, without playing an entrance animation

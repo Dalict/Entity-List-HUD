@@ -296,6 +296,36 @@ public class FullListScreen extends Screen {
         clearFreeze();
     }
 
+    /** Keeps frozen-list player snapshots fresh even while the H screen is closed. */
+    public static void tickFrozenList(Minecraft mc) {
+        if (freezeMode != FreezeMode.LIST || frozenEntries == null || frozenEntries.isEmpty()) return;
+        if (mc.level == null || mc.player == null) return;
+
+        boolean hasPlayerEntry = false;
+        for (FrozenEntry entry : frozenEntries) {
+            if (entry.kind == RowKind.PLAYER) {
+                hasPlayerEntry = true;
+                break;
+            }
+        }
+        if (!hasPlayerEntry) return;
+
+        Map<String, AbstractClientPlayer> playersById = new HashMap<>();
+        for (AbstractClientPlayer player : mc.level.players()) {
+            if (player == null || player == mc.player || player.isRemoved()) continue;
+            playersById.put(player.getUUID().toString(), player);
+        }
+
+        EntityListConfig cfg = EntityListConfig.get();
+        for (FrozenEntry entry : frozenEntries) {
+            if (entry.kind != RowKind.PLAYER) continue;
+            AbstractClientPlayer player = playersById.get(entry.id);
+            if (player != null) {
+                entry.snapshot = playerRowFor(mc, cfg, mc.font, player);
+            }
+        }
+    }
+
     private void toggleGroup(String group) {
         if (!query.isEmpty()) return;
 
