@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Giữ đóng băng danh sách toàn màn hình sau khi thoát. Trạng thái chỉ tồn tại trong phiên này và đặt lại khi rời thế giới hoặc thoát game.",
   "entitylist.setting.showDisabled.tooltip": "Hiện trong danh sách toàn màn hình cả các mục bị tắt bởi bộ chọn thực thể/vật phẩm. Công tắc chính và danh mục vẫn ẩn chúng.",
   "entitylist.setting.resetAll.tooltip": "Đặt lại toàn bộ cài đặt, màu sắc và lựa chọn. Cần xác nhận.",
+  "entitylist.reset.confirm.title": "Đặt lại tất cả?",
+  "entitylist.reset.confirm.target": "Cài đặt hiện tại của Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Đặt lại toàn bộ màu và chế độ màu khoảng cách, không xóa lựa chọn thực thể/vật phẩm.",
   "entitylist.setting.distanceMode.tooltip": "Dùng dải màu đỏ-vàng-xanh động cho khoảng cách, hoặc một màu cố định.",
   "entitylist.freeze.sort.tooltip": "Khóa thứ tự hiện tại. Các dòng hiện có không đổi chỗ nữa; dòng mới vào đầu nhóm của nó. Số lượng và khoảng cách vẫn cập nhật.",

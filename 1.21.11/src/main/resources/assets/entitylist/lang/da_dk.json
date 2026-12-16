@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Beholder frysningen af fuldskærmslisten efter luk. Tilstanden gælder kun denne session og nulstilles, når verdenen eller spillet lukkes.",
   "entitylist.setting.showDisabled.tooltip": "Viser i fuldskærmslisten poster, der er deaktiveret af entitets-/genstandsvælgerne. Hoved- og kategorikontakterne skjuler dem stadig.",
   "entitylist.setting.resetAll.tooltip": "Nulstiller alle indstillinger, farver og valg. Kræver bekræftelse.",
+  "entitylist.reset.confirm.title": "Nulstil alt?",
+  "entitylist.reset.confirm.target": "Entity List HUDs nuværende indstillinger",
   "entitylist.setting.resetColors.tooltip": "Nulstiller alle farver og afstandsfarvetilstanden, uden at rydde entitets-/genstandsvalg.",
   "entitylist.setting.distanceMode.tooltip": "Bruger den dynamiske rød-gul-grønne afstandsgradient eller en fast farve.",
   "entitylist.freeze.sort.tooltip": "Låser den nuværende rækkefølge. Eksisterende linjer omarrangeres ikke længere; nye linjer kommer forrest i deres gruppe. Antal og afstande opdateres stadig.",

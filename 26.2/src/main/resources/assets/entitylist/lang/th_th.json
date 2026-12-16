@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "คงการหยุดของรายการเต็มหน้าจอไว้หลังออกจากหน้า สถานะนี้อยู่เฉพาะเซสชันนี้และจะรีเซ็ตเมื่อออกจากโลกหรือเกม",
   "entitylist.setting.showDisabled.tooltip": "แสดงรายการที่ปิดใช้โดยตัวเลือกเอนทิตี/ไอเทมในรายการเต็มหน้าจอ สวิตช์หลักและหมวดหมู่ยังคงซ่อนอยู่",
   "entitylist.setting.resetAll.tooltip": "รีเซ็ตการตั้งค่า สี และการเลือกทั้งหมด ต้องยืนยัน",
+  "entitylist.reset.confirm.title": "รีเซ็ตทั้งหมดหรือไม่?",
+  "entitylist.reset.confirm.target": "การตั้งค่าปัจจุบันของ Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "รีเซ็ตสีทั้งหมดและโหมดสีระยะทาง โดยไม่ล้างการเลือกเอนทิตี/ไอเทม",
   "entitylist.setting.distanceMode.tooltip": "ใช้การไล่สีแดง-เหลือง-เขียวแบบไดนามิกสำหรับระยะทาง หรือใช้สีคงที่",
   "entitylist.freeze.sort.tooltip": "ล็อกลำดับปัจจุบัน แถวที่มีอยู่จะไม่สลับอีก แถวที่โหลดใหม่จะอยู่ต้นกลุ่ม จำนวนและระยะทางยังอัปเดตอยู่",

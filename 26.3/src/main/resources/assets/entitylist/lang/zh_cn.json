@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "离开全屏列表界面后保留当前冻结状态。冻结状态只保存在本次游戏中，退出世界或游戏后重置。",
   "entitylist.setting.showDisabled.tooltip": "全屏列表界面显示被实体/掉落物选择器禁用的条目；总开关和大类开关关闭的仍然隐藏。",
   "entitylist.setting.resetAll.tooltip": "把所有设置、颜色和选择恢复默认，需要再次确认。",
+  "entitylist.reset.confirm.title": "全部重置？",
+  "entitylist.reset.confirm.target": "Entity List HUD的当前设置",
   "entitylist.setting.resetColors.tooltip": "只重置所有颜色和距离颜色模式，不清除实体/掉落物选择。",
   "entitylist.setting.distanceMode.tooltip": "距离文本使用动态红黄绿渐变，或固定颜色。",
   "entitylist.freeze.sort.tooltip": "锁定当前排序；已有行不再重新排序，新加载的条目放在各自分类最前面。数量和距离仍然实时更新。",

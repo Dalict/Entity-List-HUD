@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Păstrează îngheţarea listei pe tot ecranul după ieşire. Starea există doar în această sesiune şi se resetează la părăsirea lumii sau a jocului.",
   "entitylist.setting.showDisabled.tooltip": "Arată în lista pe tot ecranul intrările dezactivate de selectorii de entităţi/obiecte. Comutatoarele principal şi de categorie le ascund în continuare.",
   "entitylist.setting.resetAll.tooltip": "Resetează toate setările, culorile şi selecţiile. Necesită confirmare.",
+  "entitylist.reset.confirm.title": "Resetați tot?",
+  "entitylist.reset.confirm.target": "Setările actuale ale Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Resetează toate culorile şi modul de culoare a distanţei, fără a şterge selecţiile de entităţi/obiecte.",
   "entitylist.setting.distanceMode.tooltip": "Foloseşte gradientul dinamic roşu-galben-verde pentru distanţă sau o culoare fixă.",
   "entitylist.freeze.sort.tooltip": "Blochează ordinea actuală. Rândurile existente nu mai sunt reordonate; cele noi apar la începutul grupului lor. Numărătorile şi distanţele se actualizează în continuare.",

@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Mempertahankan pembekuan daftar layar penuh setelah keluar. Status hanya berlaku untuk sesi ini dan diatur ulang saat keluar dari dunia atau game.",
   "entitylist.setting.showDisabled.tooltip": "Menampilkan di daftar layar penuh entri yang dinonaktifkan oleh pemilih entitas/item. Sakelar utama dan kategori tetap menyembunyikannya.",
   "entitylist.setting.resetAll.tooltip": "Mengatur ulang semua pengaturan, warna, dan pilihan. Perlu konfirmasi.",
+  "entitylist.reset.confirm.title": "Atur ulang semua?",
+  "entitylist.reset.confirm.target": "Pengaturan Entity List HUD saat ini",
   "entitylist.setting.resetColors.tooltip": "Mengatur ulang semua warna dan mode warna jarak, tanpa menghapus pilihan entitas/item.",
   "entitylist.setting.distanceMode.tooltip": "Menggunakan gradasi jarak merah-kuning-hijau dinamis, atau warna tetap.",
   "entitylist.freeze.sort.tooltip": "Mengunci urutan saat ini. Baris yang ada berhenti diurutkan ulang; baris baru masuk ke awal kelompoknya. Jumlah dan jarak tetap diperbarui.",

@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Mantém o congelamento da lista em tela cheia após sair. Vale só para a sessão e é redefinido ao sair do mundo ou do jogo.",
   "entitylist.setting.showDisabled.tooltip": "Mostra na lista em tela cheia entradas desativadas pelos seletores de entidades/itens. Os interruptores principal e de categoria ainda as ocultam.",
   "entitylist.setting.resetAll.tooltip": "Redefine todos os ajustes, cores e seleções. Requer confirmação.",
+  "entitylist.reset.confirm.title": "Redefinir tudo?",
+  "entitylist.reset.confirm.target": "As configurações atuais do Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Redefine todas as cores e o modo de cor da distância, sem apagar as seleções de entidades/itens.",
   "entitylist.setting.distanceMode.tooltip": "Usa o gradiente dinâmico vermelho-amarelo-verde de distância, ou uma cor fixa.",
   "entitylist.freeze.sort.tooltip": "Trava a ordem atual. As linhas existentes param de se reordenar; as novas vão para o início do grupo. Contagens e distâncias continuam atualizando.",

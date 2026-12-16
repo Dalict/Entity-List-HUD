@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Behoudt het bevriezen van de lijst op volledig scherm na het sluiten. De status geldt alleen voor deze sessie en wordt gewist bij het verlaten van de wereld of het spel.",
   "entitylist.setting.showDisabled.tooltip": "Toont in de lijst op volledig scherm items die door de entiteit-/voorwerpkiezers zijn uitgeschakeld. De hoofd- en categorieschakelaars verbergen ze nog steeds.",
   "entitylist.setting.resetAll.tooltip": "Zet alle instellingen, kleuren en selecties terug naar standaard. Bevestiging vereist.",
+  "entitylist.reset.confirm.title": "Alles resetten?",
+  "entitylist.reset.confirm.target": "De huidige instellingen van Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Zet alle kleuren en de afstandskleurmodus terug, zonder entiteit-/voorwerpselecties te wissen.",
   "entitylist.setting.distanceMode.tooltip": "Gebruikt het dynamische rood-geel-groene afstandsverloop of een vaste kleur.",
   "entitylist.freeze.sort.tooltip": "Vergrendelt de huidige volgorde. Bestaande regels worden niet meer herschikt; nieuwe regels komen vooraan in hun groep. Aantallen en afstanden worden nog bijgewerkt.",

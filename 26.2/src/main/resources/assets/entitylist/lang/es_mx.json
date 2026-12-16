@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Mantiene la congelación de la lista en pantalla completa al salir. Solo dura la sesión y se restablece al salir del mundo o del juego.",
   "entitylist.setting.showDisabled.tooltip": "Muestra en la lista en pantalla completa las entradas desactivadas por los selectores de entidades/objetos. Los interruptores principal y de categoría siguen ocultándolas.",
   "entitylist.setting.resetAll.tooltip": "Restablece todos los ajustes, colores y selecciones. Requiere confirmación.",
+  "entitylist.reset.confirm.title": "¿Restablecer todo?",
+  "entitylist.reset.confirm.target": "La configuración actual de Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Restablece todos los colores y el modo de color de distancia, sin borrar las selecciones de entidades/objetos.",
   "entitylist.setting.distanceMode.tooltip": "Usa el degradado dinámico rojo-amarillo-verde de distancia, o un color fijo.",
   "entitylist.freeze.sort.tooltip": "Bloquea el orden actual. Las filas existentes dejan de reordenarse; las nuevas van al principio de su grupo. Los conteos y las distancias siguen actualizándose.",

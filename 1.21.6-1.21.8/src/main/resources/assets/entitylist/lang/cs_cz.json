@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Ponechá zmrazení seznamu na celou obrazovku i po jeho zavření. Stav platí jen pro toto sezení a resetuje se při opuštění světa nebo hry.",
   "entitylist.setting.showDisabled.tooltip": "Zobrazí v seznamu na celou obrazovku položky deaktivované výběrem entit/předmětů. Hlavní a kategoriové přepínače je stále skrývají.",
   "entitylist.setting.resetAll.tooltip": "Obnoví všechna nastavení, barvy a výběry. Vyžaduje potvrzení.",
+  "entitylist.reset.confirm.title": "Obnovit vše?",
+  "entitylist.reset.confirm.target": "Aktuální nastavení Entity List HUD",
   "entitylist.setting.resetColors.tooltip": "Obnoví všechny barvy a režim barvy vzdálenosti, aniž by smazal výběr entit/předmětů.",
   "entitylist.setting.distanceMode.tooltip": "Použije dynamický červeno-žluto-zelený přechod vzdálenosti, nebo pevnou barvu.",
   "entitylist.freeze.sort.tooltip": "Uzamkne aktuální pořadí. Stávající řádky se přestanou přeskupovat; nové řádky jdou na začátek své skupiny. Počty a vzdálenosti se stále aktualizují.",

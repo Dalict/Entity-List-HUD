@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "離全幕名錄後仍存其凍。凍態唯存於此局，退界或離戲則復。",
   "entitylist.setting.showDisabled.tooltip": "全幕名錄亦現為實體／遺物擇器所止者；總樞與大類之關仍隱之。",
   "entitylist.setting.resetAll.tooltip": "盡復諸置設、色與所擇，須再確認。",
+  "entitylist.reset.confirm.title": "盡復原？",
+  "entitylist.reset.confirm.target": "實體名錄懸浮幕之今設",
   "entitylist.setting.resetColors.tooltip": "唯復諸色與距離色式，不除實體／遺物之所擇。",
   "entitylist.setting.distanceMode.tooltip": "距離之用動態紅黃綠漸色，或用定色。",
   "entitylist.freeze.sort.tooltip": "鎖今之序。舊行者不復易位；新現者列於其類之端。數與距仍隨刻而遷。",

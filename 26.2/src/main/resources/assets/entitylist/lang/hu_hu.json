@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "A teljes képernyős lista fagyasztását a bezárás után is megtartja. Az állapot csak erre a munkamenetre érvényes, és a világ vagy a játék elhagyásakor visszaáll.",
   "entitylist.setting.showDisabled.tooltip": "A teljes képernyős listán megjeleníti az entitás/tárgy választókkal letiltott elemeket. A fő- és kategóriakapcsolók továbbra is elrejtik őket.",
   "entitylist.setting.resetAll.tooltip": "Minden beállítást, színt és kijelölést visszaállít. Megerősítést igényel.",
+  "entitylist.reset.confirm.title": "Összes visszaállítása?",
+  "entitylist.reset.confirm.target": "Az Entity List HUD jelenlegi beállításai",
   "entitylist.setting.resetColors.tooltip": "Minden színt és a távolság színmódját visszaállítja, az entitás/tárgy kijelölések törlése nélkül.",
   "entitylist.setting.distanceMode.tooltip": "A dinamikus piros-sárga-zöld távolságszínátmenetet vagy egy fix színt használ.",
   "entitylist.freeze.sort.tooltip": "Zárolja a jelenlegi sorrendet. A meglévő sorok nem rendeződnek át; az újak a csoportjuk elejére kerülnek. A számok és távolságok tovább frissülnek.",

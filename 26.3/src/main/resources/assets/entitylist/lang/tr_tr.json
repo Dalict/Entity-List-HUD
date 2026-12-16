@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Tam ekran listesinin dondurmasını ekrandan çıktıktan sonra korur. Durum yalnızca bu oturum için geçerlidir ve dünyadan veya oyundan çıkınca sıfırlanır.",
   "entitylist.setting.showDisabled.tooltip": "Tam ekran listesinde varlık/eşya seçicileriyle devre dışı bırakılan girişleri gösterir. Ana ve kategori anahtarları bunları yine gizler.",
   "entitylist.setting.resetAll.tooltip": "Tüm ayarları, renkleri ve seçimleri sıfırlar. Onay gerekir.",
+  "entitylist.reset.confirm.title": "Tümü sıfırlansın mı?",
+  "entitylist.reset.confirm.target": "Entity List HUD'un mevcut ayarları",
   "entitylist.setting.resetColors.tooltip": "Tüm renkleri ve mesafe renk modunu, varlık/eşya seçimlerini silmeden sıfırlar.",
   "entitylist.setting.distanceMode.tooltip": "Mesafe için dinamik kırmızı-sarı-yeşil degradeyi veya sabit bir renk kullanır.",
   "entitylist.freeze.sort.tooltip": "Geçerli sırayı kilitler. Mevcut satırlar yeniden sıralanmaz; yeni satırlar grubunun başına gider. Sayılar ve mesafeler güncellenmeye devam eder.",

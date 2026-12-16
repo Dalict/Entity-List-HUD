@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Keep the current full-screen list freeze after leaving the screen. Freeze state is session-only and resets when the world or game closes.",
   "entitylist.setting.showDisabled.tooltip": "Show entries disabled by the entity/drop pickers in the full-screen list. Master and category switches still hide them.",
   "entitylist.setting.resetAll.tooltip": "Reset every setting, color and selection to default. Requires confirmation.",
+  "entitylist.reset.confirm.title": "Reset all?",
+  "entitylist.reset.confirm.target": "Entity List HUD's current settings",
   "entitylist.setting.resetColors.tooltip": "Reset all colors and the distance color mode, without clearing entity/drop selections.",
   "entitylist.setting.distanceMode.tooltip": "Use the dynamic red-yellow-green distance gradient, or a fixed color.",
   "entitylist.freeze.sort.tooltip": "Lock the current order. Existing rows stop reordering; newly loaded rows go to the front of their group. Counts and distances still update.",

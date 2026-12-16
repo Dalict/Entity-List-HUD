@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "全画面リストを閉じた後も凍結状態を維持します。凍結状態はこのセッション限りで、ワールドまたはゲームを終了すると解除されます。",
   "entitylist.setting.showDisabled.tooltip": "全画面リストに、エンティティ/ドロップ品選択で無効にした項目も表示します。マスターとカテゴリのスイッチでは引き続き隠れます。",
   "entitylist.setting.resetAll.tooltip": "すべての設定、色、選択を初期化します。確認が必要です。",
+  "entitylist.reset.confirm.title": "すべてリセットしますか？",
+  "entitylist.reset.confirm.target": "Entity List HUDの現在の設定",
   "entitylist.setting.resetColors.tooltip": "エンティティ/ドロップ品の選択を消さずに、すべての色と距離の色モードを初期化します。",
   "entitylist.setting.distanceMode.tooltip": "距離の動的な赤・黄・緑のグラデーション、または固定色を使います。",
   "entitylist.freeze.sort.tooltip": "現在の順序を固定します。既存の行は並び替えられなくなり、新しく読み込まれた行はグループの先頭に入ります。個数と距離は更新され続けます。",

@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "Säilyttää koko näytön listan jäädytyksen sen sulkemisen jälkeen. Tila on vain tämän istunnon ajan ja nollautuu, kun maailma tai peli suljetaan.",
   "entitylist.setting.showDisabled.tooltip": "Näyttää koko näytön listassa merkinnät, jotka entiteetti-/esinevalitsimet ovat poistaneet käytöstä. Pää- ja luokkakytkimet piilottavat ne edelleen.",
   "entitylist.setting.resetAll.tooltip": "Palauttaa kaikki asetukset, värit ja valinnat oletusarvoihin. Vahvistus tarvitaan.",
+  "entitylist.reset.confirm.title": "Palauta kaikki?",
+  "entitylist.reset.confirm.target": "Entity List HUD -laajennuksen nykyiset asetukset",
   "entitylist.setting.resetColors.tooltip": "Palauttaa kaikki värit ja etäisyyden väritilan ilman, että entiteetti-/esinevalintoja tyhjennetään.",
   "entitylist.setting.distanceMode.tooltip": "Käyttää dynaamista puna-kelta-vihreää etäisyysliukua tai kiinteää väriä.",
   "entitylist.freeze.sort.tooltip": "Lukitsee nykyisen järjestyksen. Olemassa olevat rivit eivät enää järjesty uudelleen; uudet rivit menevät ryhmänsä alkuun. Määrät ja etäisyydet päivittyvät edelleen.",

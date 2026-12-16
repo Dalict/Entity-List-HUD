@@ -124,6 +124,8 @@
   "entitylist.setting.keepFreeze.tooltip": "전체 화면 목록을 닫은 후에도 고정 상태를 유지합니다. 고정 상태는 이 세션에서만 유지되며 월드나 게임을 나가면 초기화됩니다.",
   "entitylist.setting.showDisabled.tooltip": "전체 화면 목록에서 엔티티/아이템 선택기로 비활성화한 항목도 표시합니다. 마스터 및 카테고리 스위치는 계속 숨깁니다.",
   "entitylist.setting.resetAll.tooltip": "모든 설정, 색상, 선택을 초기화합니다. 확인이 필요합니다.",
+  "entitylist.reset.confirm.title": "모두 초기화할까요?",
+  "entitylist.reset.confirm.target": "Entity List HUD의 현재 설정",
   "entitylist.setting.resetColors.tooltip": "엔티티/아이템 선택을 지우지 않고 모든 색상과 거리 색상 모드를 초기화합니다.",
   "entitylist.setting.distanceMode.tooltip": "거리의 동적 빨강-노랑-초록 그라데이션 또는 고정 색상을 사용합니다.",
   "entitylist.freeze.sort.tooltip": "현재 순서를 고정합니다. 기존 행은 더 이상 재정렬되지 않고, 새로 로드된 행은 그룹 맨 앞에 들어갑니다. 개수와 거리는 계속 갱신됩니다.",

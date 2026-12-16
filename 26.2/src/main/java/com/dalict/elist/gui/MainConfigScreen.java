@@ -116,9 +116,9 @@ public class MainConfigScreen extends OptionsSubScreen {
         int available = Math.max(1, this.width - 20);
         int buttonWidth = Math.max(1, Math.min(150, (available - gap) / 2));
         LinearLayout row = LinearLayout.horizontal().spacing(gap);
-        row.addChild(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).width(buttonWidth).build());
         row.addChild(Button.builder(Component.translatable("entitylist.setting.resetAll"), b -> this.confirmReset())
             .width(buttonWidth).tooltip(tip("entitylist.setting.resetAll.tooltip")).build());
+        row.addChild(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).width(buttonWidth).build());
         this.layout.addToFooter(row);
     }
 
@@ -133,8 +133,9 @@ public class MainConfigScreen extends OptionsSubScreen {
             } else {
                 this.minecraft.gui.setScreen(new MainConfigScreen(this.lastScreen));
             }
-        }, Component.translatable("entitylist.screen.settings"),
-            Component.translatable("entitylist.setting.resetAll"));
+        }, Component.translatable("entitylist.reset.confirm.title"),
+            Component.translatable("selectServer.deleteWarning",
+                Component.translatable("entitylist.reset.confirm.target")));
 
         this.minecraft.gui.setScreen(confirm);
 
