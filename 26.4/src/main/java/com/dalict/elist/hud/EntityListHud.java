@@ -57,7 +57,7 @@ public class EntityListHud implements HudElement {
         }
     }
 
-    private record BuildResult(List<Line> players, List<Line> section, Set<String> present, Line more) {
+    private record BuildResult(List<Line> players, List<Line> section, Set<String> present, int hidden) {
     }
 
     private static final class Anim {
@@ -261,8 +261,8 @@ public class EntityListHud implements HudElement {
             });
         }
 
-        // Exiting rows keep their old slot while they fade. Only after the fade finishes is the
-        // ghost removed; the remaining rows then snap into the freed slot without a tween.
+        // Exiting rows keep their old slot while they fade and still count toward the line
+        // limits, so rows hidden by a limit wait until the fade finishes before filling in.
         List<Line> playerRender = new ArrayList<>(players);
         List<Line> sectionRender = new ArrayList<>(section);
         List<Anim> playerGhosts = new ArrayList<>();
@@ -275,17 +275,74 @@ public class EntityListHud implements HudElement {
             else sectionGhosts.add(anim);
         }
 
+        Set<String> playerGhostKeys = new HashSet<>();
         for (Anim ghost : playerGhosts) {
             playerRender.add(ghost.line);
+            playerGhostKeys.add(ghost.line.key());
         }
         playerRender.sort(playerOrder());
 
         // Ghosts are sorted with the live drop/entity rows by the same name-width comparator.
         // Otherwise an old short row could sit above a newer, longer name while it fades.
+        Set<String> sectionGhostKeys = new HashSet<>();
         for (Anim ghost : sectionGhosts) {
             sectionRender.add(ghost.line);
+            sectionGhostKeys.add(ghost.line.key());
         }
         sectionRender.sort(sectionOrder(cfg));
+
+        int playerLimit = Math.max(0, cfg.maxPlayerLines);
+        if (playerRender.size() > playerLimit) {
+            playerRender = new ArrayList<>(playerRender.subList(0, playerLimit));
+        }
+        int livePlayersShown = 0;
+        for (Line line : playerRender) {
+            if (!playerGhostKeys.contains(line.key())) livePlayersShown++;
+        }
+        int displacedLiveRows = Math.max(0, players.size() - livePlayersShown);
+
+        int sectionLimit = Math.max(0, cfg.maxOtherLines);
+        if (sectionRender.size() > sectionLimit) {
+            int from = "UP".equals(cfg.limitHide) ? sectionRender.size() - sectionLimit : 0;
+            sectionRender = new ArrayList<>(sectionRender.subList(from, from + sectionLimit));
+        }
+        int liveSectionShown = 0;
+        for (Line line : sectionRender) {
+            if (!sectionGhostKeys.contains(line.key())) liveSectionShown++;
+        }
+        displacedLiveRows += Math.max(0, section.size() - liveSectionShown);
+
+        // Rows hidden only because ghosts occupy limit slots must not keep an animation state,
+        // or disappearing while hidden could spawn a phantom exit row.
+        Set<String> selectedPlayerKeys = new HashSet<>();
+        for (Line line : playerRender) {
+            if (!playerGhostKeys.contains(line.key())) selectedPlayerKeys.add(line.key());
+        }
+        for (Line line : players) {
+            if (!selectedPlayerKeys.contains(line.key())) {
+                Anim anim = animations.get(line.key());
+                if (anim != null && !anim.leaving) animations.remove(line.key());
+            }
+        }
+        Set<String> selectedSectionKeys = new HashSet<>();
+        for (Line line : sectionRender) {
+            if (!sectionGhostKeys.contains(line.key())) selectedSectionKeys.add(line.key());
+        }
+        for (Line line : section) {
+            if (!selectedSectionKeys.contains(line.key())) {
+                Anim anim = animations.get(line.key());
+                if (anim != null && !anim.leaving) animations.remove(line.key());
+            }
+        }
+
+        Line more = null;
+        int hiddenNow = built.hidden() + displacedLiveRows;
+        if (hiddenNow > 0 && cfg.showHiddenHint) {
+            int hiddenHintColor = cfg.color(cfg.hiddenHintColor, 0xFFAAAAAA);
+            String keyName = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
+            String text = Component.translatable("entitylist.remaining", hiddenNow, keyName).getString();
+            more = new Line(MORE_KEY, List.of(new Seg(text, hiddenHintColor)), font.width(text));
+        }
 
         boolean playersBottom = "BOTTOM".equals(cfg.playerZone)
             || (!"TOP".equals(cfg.playerZone) && anchor.row == 2);
@@ -298,7 +355,7 @@ public class EntityListHud implements HudElement {
             layout.addAll(playerRender);
             layout.addAll(sectionRender);
         }
-        if (built.more() != null) layout.add(built.more());
+        if (more != null) layout.add(more);
 
         if (layout.isEmpty()) {
             animations.clear();
@@ -421,7 +478,6 @@ public class EntityListHud implements HudElement {
             cfg.color(cfg.healthLowColor, 0xFFFF5555),
             cfg.color(cfg.distanceColor, 0xFFAAAAAA),
             cfg.distanceDynamicColor);
-        int hiddenHintColor = cfg.color(cfg.hiddenHintColor, 0xFFAAAAAA);
         PlayerSpec playerSpec = PlayerSpec.parse(cfg.playerSpec);
 
         if (mc.level != null && mc.player != null) {
@@ -493,14 +549,7 @@ public class EntityListHud implements HudElement {
             section = new ArrayList<>(section.subList(from, from + limit));
         }
 
-        Line more = null;
-        if (hidden > 0 && cfg.showHiddenHint) {
-            String keyName = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
-            String text = Component.translatable("entitylist.remaining", hidden, keyName).getString();
-            more = new Line(MORE_KEY, List.of(new Seg(text, hiddenHintColor)), font.width(text));
-        }
-
-        return new BuildResult(players, section, present, more);
+        return new BuildResult(players, section, present, hidden);
     }
 
     private Line playerLine(Minecraft mc, PlayerColors colors, PlayerSpec spec, Font font, AbstractClientPlayer player) {

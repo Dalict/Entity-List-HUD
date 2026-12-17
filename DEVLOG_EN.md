@@ -2,6 +2,14 @@
 
 Records every development change and test build.
 
+## 1.3.2 — 2026-12-17
+
+- Fixed: exiting ghost rows were not counted toward player and other line limits, so hidden rows filled in early during exit animations and temporarily pushed the HUD past its configured line limits
+- Fixed: the "remaining X" hidden count did not include live rows temporarily displaced while ghost rows occupied limit slots
+- Fixed: the section limit-hide direction (Up/Down) was not respected when ghost rows took part in limit slicing
+- Fixed: live rows pushed out of the visible area by ghosts kept an animation state, so disappearing while hidden could spawn extra phantom ghost rows
+- Adjusted: line limits now apply uniformly to live rows plus ghost rows, with ghost rows holding their slots until the exit animation finishes
+
 ## 1.3.1 — 2026-12-16
 
 - Fixed: with "keep frozen state after leaving the full-screen list" enabled and Freeze List active, frozen player snapshots now keep updating in the background while the H screen is closed; if a player leaves, reopening the screen shows their last actual distance and health instead of the stale data from when the screen was closed
