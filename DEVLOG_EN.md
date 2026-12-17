@@ -2,6 +2,13 @@
 
 Records every development change and test build.
 
+## 1.3.3 — 2026-12-17
+
+- Adjusted: Freeze List now separates the true list-membership snapshot from current display settings; Freeze Frame stays absolutely frozen and ignores category switches, selection toggles, colors, and player-info display settings
+- Adjusted: Freeze List, Freeze Sort, and non-frozen views now apply name colors, count colors and bracket style, player-info display settings, category switches, and individual picker enable/disable state in real time
+- Adjusted: entries kept in a Freeze List snapshot survive becoming x0, turning italic on departure, or being hidden by category/selection filters, and can reappear when re-enabled; objects that appear after freezing are not added to the snapshot
+- Fixed: departed italic players in Freeze List combine their frozen name, health, and distance values using the current player-info setting and current colors, while values remain frozen at the last reading
+
 ## 1.3.2 — 2026-12-17
 
 - Fixed: exiting ghost rows were not counted toward player and other line limits, so hidden rows filled in early during exit animations and temporarily pushed the HUD past its configured line limits
