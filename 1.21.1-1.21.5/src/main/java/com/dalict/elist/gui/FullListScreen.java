@@ -92,6 +92,9 @@ public class FullListScreen extends Screen {
         final int nameColor;
         final RowKind kind;
         Row snapshot;
+        Seg playerName;
+        Seg playerHealth;
+        Seg playerDistance;
 
         FrozenEntry(Row row) {
             this.group = row.group();
@@ -106,6 +109,15 @@ public class FullListScreen extends Screen {
             Seg first = row.segs().isEmpty() ? new Seg("", 0xFFFFFFFF) : row.segs().get(0);
             this.name = first.text();
             this.nameColor = first.color();
+            if (this.kind == RowKind.PLAYER) this.playerName = first;
+        }
+
+        Row playerRow(PlayerSpec spec, boolean departed) {
+            List<Seg> segs = new ArrayList<>(3);
+            segs.add(playerName != null ? playerName : new Seg(name, nameColor));
+            if (spec.showHealth() && playerHealth != null) segs.add(playerHealth);
+            if (spec.showDistance() && playerDistance != null) segs.add(playerDistance);
+            return new Row(group, false, segs, id, departed);
         }
     }
 
@@ -249,7 +261,7 @@ public class FullListScreen extends Screen {
             if (mode == FreezeMode.SORT) {
                 captureFrozenOrder(raw);
             } else {
-                frozenEntries = captureFrozenEntries(raw);
+                frozenEntries = captureFrozenEntries(this.minecraft, raw);
             }
         }
 
@@ -267,11 +279,26 @@ public class FullListScreen extends Screen {
         }
     }
 
-    private static List<FrozenEntry> captureFrozenEntries(Build raw) {
-        List<FrozenEntry> entries = new ArrayList<>();
+    private static List<FrozenEntry> captureFrozenEntries(Minecraft mc, Build raw) {
+        EntityListConfig cfg = EntityListConfig.get();
+        Map<String, AbstractClientPlayer> playersById = new HashMap<>();
+        if (mc.level != null && mc.player != null) {
+            for (AbstractClientPlayer player : mc.level.players()) {
+                if (player == null || player == mc.player || player.isRemoved()) continue;
+                playersById.put(player.getUUID().toString(), player);
+            }
+        }
 
+        List<FrozenEntry> entries = new ArrayList<>();
         for (Row row : raw.all()) {
-            if (!row.header()) entries.add(new FrozenEntry(row));
+            if (row.header()) continue;
+
+            FrozenEntry entry = new FrozenEntry(row);
+            if (entry.kind == RowKind.PLAYER) {
+                AbstractClientPlayer player = playersById.get(entry.id);
+                if (player != null) updatePlayerSnapshot(entry, mc, cfg, player);
+            }
+            entries.add(entry);
         }
 
         return entries;
@@ -321,7 +348,7 @@ public class FullListScreen extends Screen {
             if (entry.kind != RowKind.PLAYER) continue;
             AbstractClientPlayer player = playersById.get(entry.id);
             if (player != null) {
-                entry.snapshot = playerRowFor(mc, cfg, mc.font, player);
+                updatePlayerSnapshot(entry, mc, cfg, player);
             }
         }
     }
@@ -747,12 +774,11 @@ public class FullListScreen extends Screen {
                     case PLAYER -> {
                         AbstractClientPlayer player = playersById.get(entry.id);
                         if (player != null) {
-                            Row current = playerRowFor(mc, cfg, font, player);
-                            entry.snapshot = current;
-                            yield current;
+                            updatePlayerSnapshot(entry, mc, cfg, player);
+                            yield entry.snapshot;
                         }
 
-                        yield new Row(entry.group, false, entry.snapshot.segs(), entry.id, true);
+                        yield entry.playerRow(PlayerSpec.parse(cfg.playerSpec), true);
                     }
                     case DROP -> countRow(entry, dropsById.getOrDefault(entry.id, 0), cfg);
                     case ENTITY -> countRow(entry, entitiesById.getOrDefault(entry.id, 0), cfg);
@@ -792,32 +818,24 @@ public class FullListScreen extends Screen {
             || entry.id.toLowerCase(Locale.ROOT).contains(query);
     }
 
-    private static Row playerRowFor(Minecraft mc, EntityListConfig cfg, Font font, AbstractClientPlayer player) {
+    private static void updatePlayerSnapshot(FrozenEntry entry, Minecraft mc, EntityListConfig cfg, AbstractClientPlayer player) {
         String name = player.getName().getString();
-        String id = player.getUUID().toString();
         int playerColor = cfg.color(cfg.playerColor, 0xFFFFFFFF);
         PlayerSpec spec = PlayerSpec.parse(cfg.playerSpec);
 
-        List<Seg> segs = new ArrayList<>(3);
-        segs.add(new Seg(name, playerColor));
+        int healthColor = HealthFormat.colorFor(player,
+            cfg.color(cfg.healthHighColor, 0xFF55FF55),
+            cfg.color(cfg.healthMediumColor, 0xFFFFAA00),
+            cfg.color(cfg.healthLowColor, 0xFFFF5555));
+        double distance = DistanceFormat.cameraDistance(mc, player);
+        int distanceColor = cfg.distanceDynamicColor
+            ? DistanceFormat.color(distance)
+            : cfg.color(cfg.distanceColor, 0xFFAAAAAA);
 
-        if (spec.showHealth()) {
-            int color = HealthFormat.colorFor(player,
-                cfg.color(cfg.healthHighColor, 0xFF55FF55),
-                cfg.color(cfg.healthMediumColor, 0xFFFFAA00),
-                cfg.color(cfg.healthLowColor, 0xFFFF5555));
-            segs.add(new Seg(" " + HealthFormat.formatFor(player), color));
-        }
-
-        if (spec.showDistance()) {
-            double distance = DistanceFormat.cameraDistance(mc, player);
-            int color = cfg.distanceDynamicColor
-                ? DistanceFormat.color(distance)
-                : cfg.color(cfg.distanceColor, 0xFFAAAAAA);
-            segs.add(new Seg(" " + DistanceFormat.text(distance), color));
-        }
-
-        return new Row("players", false, segs, id);
+        entry.playerName = new Seg(name, playerColor);
+        entry.playerHealth = new Seg(" " + HealthFormat.formatFor(player), healthColor);
+        entry.playerDistance = new Seg(" " + DistanceFormat.text(distance), distanceColor);
+        entry.snapshot = entry.playerRow(spec, false);
     }
 
     /**

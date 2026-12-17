@@ -9,6 +9,7 @@ Records every development change and test build.
 - Fixed: the section limit-hide direction (Up/Down) was not respected when ghost rows took part in limit slicing
 - Fixed: live rows pushed out of the visible area by ghosts kept an animation state, so disappearing while hidden could spawn extra phantom ghost rows
 - Adjusted: line limits now apply uniformly to live rows plus ghost rows, with ghost rows holding their slots until the exit animation finishes
+- Fixed: departed italic players in the frozen list ignored changes to the player-info display setting and kept showing the old snapshot segments; they now rebuild name, health, and distance visibility from the current setting while keeping the last frozen values and colors
 
 ## 1.3.1 — 2026-12-16
 
