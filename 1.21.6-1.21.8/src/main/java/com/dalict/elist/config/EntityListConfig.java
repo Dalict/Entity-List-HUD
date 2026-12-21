@@ -54,7 +54,8 @@ public final class EntityListConfig {
     public boolean showDrops = true;
     public boolean showEntities = true;
 
-    // master switch: OFF disables the whole mod, ON enables the HUD switch and the H screen
+    // master switch: OFF disables the HUD, H screen, and collector rebuilds; retained freeze state
+    // and Frozen List player snapshot refreshes continue in the background
     public String master = "ON";
     // HUD switch: OFF only hides the HUD, the H screen still works
     public boolean hudEnabled = true;

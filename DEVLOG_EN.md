@@ -2,6 +2,11 @@
 
 Records every development change and test build.
 
+## 1.3.6 — 2026-12-22
+
+- Fixed: right-anchored overwide HUD content with an extreme negative `offsetX` could clamp the block's right edge to or beyond the left screen edge and become invisible; it now keeps `EDGE_PADDING` pixels visible inside the screen
+- Adjusted: corrected the master switch config comment to state accurately that OFF disables the HUD, H screen, and collector rebuilds, while retained freeze state and Frozen List player snapshot refreshes continue in the background (no behavior change)
+
 ## 1.3.5 — 2026-12-22
 
 - Fixed: with a right-side HUD anchor and content wider than the screen, the layout clamped the block incorrectly and pushed right-aligned rows off-screen; the right edge now stays visible and overflow is clipped from the left

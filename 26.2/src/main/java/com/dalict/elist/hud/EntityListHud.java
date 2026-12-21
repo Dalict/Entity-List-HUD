@@ -383,7 +383,7 @@ public class EntityListHud implements HudElement {
                 x = Math.max(0, Math.min(x, screenWidth - blockWidth));
             } else {
                 // Overwide content must keep its right edge visible for right-side anchors.
-                x = Math.max(-blockWidth, Math.min(x, screenWidth - blockWidth));
+                x = Math.max(EDGE_PADDING - blockWidth, Math.min(x, screenWidth - blockWidth));
             }
         }
         double targetY = switch (anchor.row) {
