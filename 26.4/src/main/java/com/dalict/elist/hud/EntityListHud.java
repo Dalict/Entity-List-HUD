@@ -372,16 +372,25 @@ public class EntityListHud implements HudElement {
         int screenWidth = g.guiWidth();
         int screenHeight = g.guiHeight();
 
-        double x = anchor.left
-            ? EDGE_PADDING + cfg.offsetX
-            : screenWidth - EDGE_PADDING - blockWidth + cfg.offsetX;
+        double x;
+        if (anchor.left) {
+            x = EDGE_PADDING + cfg.offsetX;
+            x = Math.max(0, Math.min(x, Math.max(0, screenWidth - blockWidth)));
+        } else {
+            x = screenWidth - EDGE_PADDING - blockWidth + cfg.offsetX;
+            if (blockWidth <= screenWidth) {
+                x = Math.max(0, Math.min(x, screenWidth - blockWidth));
+            } else {
+                // Overwide content must keep its right edge visible for right-side anchors.
+                x = Math.max(-blockWidth, Math.min(x, screenWidth - blockWidth));
+            }
+        }
         double targetY = switch (anchor.row) {
             case 0 -> EDGE_PADDING + cfg.offsetY;
             case 2 -> screenHeight - EDGE_PADDING - blockHeight + cfg.offsetY;
             default -> (screenHeight - blockHeight) / 2.0 + cfg.offsetY;
         };
 
-        x = Math.max(0, Math.min(x, screenWidth - blockWidth));
         targetY = Math.max(0, Math.min(targetY, screenHeight - blockHeight));
 
         // No position tween for the block: rows stay at their real slots and only the fade/slide

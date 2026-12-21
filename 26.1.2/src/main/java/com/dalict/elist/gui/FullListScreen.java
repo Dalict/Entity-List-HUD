@@ -161,6 +161,7 @@ public class FullListScreen extends Screen {
     private FreezeMode shownFreezeMode = FreezeMode.NONE;
     private long cachedTick = Long.MIN_VALUE;
     private int cachedConfigVersion = -1;
+    private FreezeMode cachedFreezeMode;
     private Build cachedBuild;
     private boolean rowsDirty = true;
     private boolean shownBefore;
@@ -589,22 +590,23 @@ public class FullListScreen extends Screen {
     }
 
     private Build rows() {
-        if (freezeMode == FreezeMode.SCREEN || freezeMode == FreezeMode.LIST) {
-            if (frozenEntries == null) {
-                clearFreeze();
-            } else {
-                return buildFrozenRows(Minecraft.getInstance(), this.font, freezeMode == FreezeMode.LIST);
-            }
-        }
-
         EntityListConfig cfg = EntityListConfig.get();
         long tick = EntityListMod.tickVersion();
 
+        FreezeMode mode = freezeMode;
+        if ((mode == FreezeMode.SCREEN || mode == FreezeMode.LIST) && frozenEntries == null) {
+            clearFreeze();
+            mode = FreezeMode.NONE;
+        }
+
         if (!cfg.tickCache || rowsDirty || cachedBuild == null || cachedTick != tick
-            || cachedConfigVersion != EntityListConfig.configVersion()) {
-            cachedBuild = buildRows(Minecraft.getInstance(), this.font);
+            || cachedConfigVersion != EntityListConfig.configVersion() || cachedFreezeMode != mode) {
+            cachedBuild = (mode == FreezeMode.SCREEN || mode == FreezeMode.LIST)
+                ? buildFrozenRows(Minecraft.getInstance(), this.font, mode == FreezeMode.LIST)
+                : buildRows(Minecraft.getInstance(), this.font);
             cachedTick = tick;
             cachedConfigVersion = EntityListConfig.configVersion();
+            cachedFreezeMode = mode;
             rowsDirty = false;
         }
 

@@ -2,6 +2,12 @@
 
 Records every development change and test build.
 
+## 1.3.5 — 2026-12-22
+
+- Fixed: with a right-side HUD anchor and content wider than the screen, the layout clamped the block incorrectly and pushed right-aligned rows off-screen; the right edge now stays visible and overflow is clipped from the left
+- Fixed: Freeze Frame and Freeze List bypassed `tickCache` and rebuilt the list every frame; both modes now honor `tickCache`, tick version, config version, dirty rows, and the cached freeze mode
+- Fixed: `ValidatedEditBox` committed invalid input before rolling it back, triggering the responder early, moving the cursor, and breaking the selection; input is now validated against the prospective text before anything is committed or the responder is notified
+
 ## 1.3.3 — 2026-12-17
 
 - Adjusted: Freeze List now separates the true list-membership snapshot from current display settings; Freeze Frame stays absolutely frozen and ignores category switches, selection toggles, colors, and player-info display settings
