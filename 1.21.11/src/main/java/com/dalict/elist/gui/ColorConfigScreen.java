@@ -87,6 +87,9 @@ public class ColorConfigScreen extends OptionsSubScreen {
 
 
     private void addColorRow(net.minecraft.client.gui.components.AbstractWidget widget) {
+        // Match the 310px full-row width used by list.addBig on newer branches so buttons are
+        // centered long bars instead of sitting in the left half of the row.
+        widget.setWidth(list.getRowWidth());
         java.util.List<net.minecraft.client.gui.components.AbstractWidget> row = new java.util.ArrayList<>();
         row.add(widget);
         list.addSmall(row);

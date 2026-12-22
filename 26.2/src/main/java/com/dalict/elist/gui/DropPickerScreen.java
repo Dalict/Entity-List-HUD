@@ -6,7 +6,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,9 @@ public class DropPickerScreen extends PickerScreen {
             Identifier key = BuiltInRegistries.ITEM.getKey(item);
             if (key == null) continue;
 
-            out.add(new Entry(key.toString(), new ItemStack(item).getHoverName().getString(), "drops"));
+            // Use the item description key directly: on the title screen (Mod Menu -> settings)
+            // item components are not bound yet, so constructing an ItemStack there would throw.
+            out.add(new Entry(key.toString(), Component.translatable(item.getDescriptionId()).getString(), "drops"));
         }
 
         return out;

@@ -189,7 +189,7 @@ public class FullListScreen extends Screen {
     @Override
     protected void init() {
         search = new EditBox(this.font, this.width / 2 - 100, 44, 200, 18, Component.empty());
-        search.setHint(Component.translatable("gui.recipebook.search_hint"));
+        search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
@@ -941,22 +941,15 @@ public class FullListScreen extends Screen {
         }
     }
 
-    private void clearSearchFocus(double mouseX, double mouseY) {
-        if (search != null && search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
-            search.setFocused(false);
-        }
-    }
-
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
         if ("OFF".equals(EntityListConfig.get().master)) return super.mouseClicked(click, doubled);
 
-        clearSearchFocus(click.x(), click.y());
-
         // Mouse button 0 = left, 1 = right, 2 = middle
         if (click.button() == 0) {
             if (scrollbar.contains(click.x(), click.y())) {
+                this.clearFocus();
                 scrollbar.beginDrag(click.y());
                 scroll = scrollbar.scrollForMouse(click.y());
                 draggingScrollbar = true;
@@ -969,6 +962,7 @@ public class FullListScreen extends Screen {
             String group = headerAt(click.x(), click.y());
 
             if (group != null) {
+                this.clearFocus();
                 toggleGroup(group);
                 return true;
             }

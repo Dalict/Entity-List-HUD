@@ -139,7 +139,7 @@ public abstract class PickerScreen extends Screen {
         }
 
         search = new EditBox(this.font, this.width / 2 - 120, 30, 240, 18, Component.empty());
-        search.setHint(Component.translatable("gui.recipebook.search_hint"));
+        search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
@@ -190,10 +190,10 @@ public abstract class PickerScreen extends Screen {
         int buttonWidth = Math.max(1, Math.min(100, (this.width - buttonGap) / 2));
         int buttonX = (this.width - buttonWidth * 2 - buttonGap) / 2;
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
+        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
             .bounds(buttonX, buttonY, buttonWidth, 20)
             .build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
             .bounds(buttonX + buttonWidth + buttonGap, buttonY, buttonWidth, 20)
             .build());
 
@@ -537,12 +537,6 @@ public abstract class PickerScreen extends Screen {
         return true;
     }
 
-    private void clearSearchFocus(double mouseX, double mouseY) {
-        if (search != null && search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
-            search.setFocused(false);
-        }
-    }
-
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         keyboardAction = true;
@@ -555,13 +549,12 @@ public abstract class PickerScreen extends Screen {
 
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
 
-        clearSearchFocus(click.x(), click.y());
-
         // Mouse button 0 = left, 1 = right, 2 = middle
         if (click.button() == 0) {
             lastClickX = click.x();
             lastClickY = click.y();
             if (enabledBar.contains(click.x(), click.y())) {
+                this.clearFocus();
                 enabledBar.beginDrag(click.y());
                 scrollEnabled = enabledBar.scrollForMouse(click.y());
                 draggingSide = 0;
@@ -569,6 +562,7 @@ public abstract class PickerScreen extends Screen {
             }
 
             if (disabledBar.contains(click.x(), click.y())) {
+                this.clearFocus();
                 disabledBar.beginDrag(click.y());
                 scrollDisabled = disabledBar.scrollForMouse(click.y());
                 draggingSide = 1;
@@ -581,6 +575,7 @@ public abstract class PickerScreen extends Screen {
             String leftGroup = headerAt(0, click.x(), click.y());
 
             if (leftGroup != null) {
+                this.clearFocus();
                 toggleCollapsed(0, leftGroup);
                 return true;
             }
@@ -588,6 +583,7 @@ public abstract class PickerScreen extends Screen {
             String rightGroup = headerAt(1, click.x(), click.y());
 
             if (rightGroup != null) {
+                this.clearFocus();
                 toggleCollapsed(1, rightGroup);
                 return true;
             }

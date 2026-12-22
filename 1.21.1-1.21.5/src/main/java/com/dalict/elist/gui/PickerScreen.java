@@ -140,7 +140,7 @@ public abstract class PickerScreen extends Screen {
         }
 
         search = new EditBox(this.font, this.width / 2 - 120, 30, 240, 18, Component.empty());
-        search.setHint(Component.translatable("gui.recipebook.search_hint"));
+        search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
@@ -191,10 +191,10 @@ public abstract class PickerScreen extends Screen {
         int buttonWidth = Math.max(1, Math.min(100, (this.width - buttonGap) / 2));
         int buttonX = (this.width - buttonWidth * 2 - buttonGap) / 2;
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
+        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
             .bounds(buttonX, buttonY, buttonWidth, 20)
             .build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
             .bounds(buttonX + buttonWidth + buttonGap, buttonY, buttonWidth, 20)
             .build());
 
@@ -553,12 +553,6 @@ public abstract class PickerScreen extends Screen {
         return true;
     }
 
-    private void clearSearchFocus(double mouseX, double mouseY) {
-        if (search != null && search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
-            search.setFocused(false);
-        }
-    }
-
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         keyboardAction = true;
@@ -570,12 +564,12 @@ public abstract class PickerScreen extends Screen {
         keyboardAction = false;
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
 
-        clearSearchFocus(mouseX, mouseY);
 
         if (button == 0) {
             lastClickX = mouseX;
             lastClickY = mouseY;
             if (enabledBar.contains(mouseX, mouseY)) {
+                this.clearFocus();
                 enabledBar.beginDrag(mouseY);
                 scrollEnabled = enabledBar.scrollForMouse(mouseY);
                 draggingSide = 0;
@@ -583,6 +577,7 @@ public abstract class PickerScreen extends Screen {
             }
 
             if (disabledBar.contains(mouseX, mouseY)) {
+                this.clearFocus();
                 disabledBar.beginDrag(mouseY);
                 scrollDisabled = disabledBar.scrollForMouse(mouseY);
                 draggingSide = 1;
@@ -592,12 +587,14 @@ public abstract class PickerScreen extends Screen {
             draggingSide = -1;
             String leftGroup = headerAt(0, mouseX, mouseY);
             if (leftGroup != null) {
+                this.clearFocus();
                 toggleCollapsed(0, leftGroup);
                 return true;
             }
 
             String rightGroup = headerAt(1, mouseX, mouseY);
             if (rightGroup != null) {
+                this.clearFocus();
                 toggleCollapsed(1, rightGroup);
                 return true;
             }

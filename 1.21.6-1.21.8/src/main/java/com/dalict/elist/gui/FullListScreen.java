@@ -189,7 +189,7 @@ public class FullListScreen extends Screen {
     @Override
     protected void init() {
         search = new EditBox(this.font, this.width / 2 - 100, 44, 200, 18, Component.empty());
-        search.setHint(Component.translatable("gui.recipebook.search_hint"));
+        search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
@@ -941,21 +941,15 @@ public class FullListScreen extends Screen {
         }
     }
 
-    private void clearSearchFocus(double mouseX, double mouseY) {
-        if (search != null && search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
-            search.setFocused(false);
-        }
-    }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
         if ("OFF".equals(EntityListConfig.get().master)) return super.mouseClicked(mouseX, mouseY, button);
 
-        clearSearchFocus(mouseX, mouseY);
 
         if (button == 0) {
             if (scrollbar.contains(mouseX, mouseY)) {
+                this.clearFocus();
                 scrollbar.beginDrag(mouseY);
                 scroll = scrollbar.scrollForMouse(mouseY);
                 draggingScrollbar = true;
@@ -965,6 +959,7 @@ public class FullListScreen extends Screen {
             draggingScrollbar = false;
             String group = headerAt(mouseX, mouseY);
             if (group != null) {
+                this.clearFocus();
                 toggleGroup(group);
                 return true;
             }
