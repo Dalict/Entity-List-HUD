@@ -102,7 +102,7 @@
 ## 5. 构建、归档与发布约定
 
 - 每次移植/修改都递增对应 `mod_version`（或按任务指定版本）；正式版一个模组版本归档一个 `dist/<mod_version>/`，包含对应所有 MC 版本 jar 与 `SHA256SUMS.txt`。当前 `1.3.7` 为 15 个 jar。
-- **更新日志面向普通玩家**：用直白的中文/英文描述玩家能理解的症状和变化，不要写类名、方法名、API、分支目录、提交哈希或内部实现（例如写“修复选中搜索框后再点别处就无法重新选中的问题”，不要写 `Screen.clearFocus()`）。技术细节留在代码、提交信息或给开发者的说明里。
+- **更新日志面向普通玩家，GitHub Release 使用英文**：用直白的英文描述玩家能理解的症状和变化，不要写类名、方法名、API、分支目录、提交哈希或内部实现（例如写 “Fixed the search box that could not be selected again after clicking elsewhere”，不要写 `Screen.clearFocus()`）。技术细节留在代码或提交信息里。
 - 发布前检查：
   - jar 文件名版本与 `mod_version` 一致；
   - `fabric.mod.json` 的 `version` 与 `minecraft` 依赖正确；
