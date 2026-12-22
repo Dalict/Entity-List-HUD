@@ -4,7 +4,7 @@
 >
 > 核心原则：**做最小、可验证的修改；不要把“风格不同”当成 bug，不要把创意分支的设计搬进稳定版。**
 >
-> 本文件与源码就是项目约定和移植流程的唯一依据。
+> 仓库已不再保留 `DEVLOG.md`、`DEVLOG_EN.md`、`VERSION_BRANCHES.md`、`docs/` 和 `tools/`；本文件与源码就是项目约定和移植流程的唯一依据。
 
 ## 1. 项目是什么
 
@@ -36,7 +36,7 @@
 - `hud/Anchor.java`：6 个锚点（左/右 × 上/中/下）。
 - `gui/FullListScreen.java`：`H` 全屏列表、搜索、折叠分组、滚动条、三种冻结模式（排序/画面/列表）及冻结状态。
 - `gui/MainConfigScreen.java`：设置页；原版 `OptionsSubScreen`/控件（不是创意版自绘 UI）。
-- `gui/ColorConfigScreen.java`、`gui/PickerScreen.java`、`EntityPickerScreen.java`、`DropPickerScreen.java`：颜色输入、双栏选择器。
+- `gui/ColorConfigScreen.java`、`gui/PickerScreen.java`、`EntityPickerScreen.java`、`DropPickerScreen.java`、`gui/Scrollbar.java`：颜色输入、双栏选择器、滚动条。
 - `gui/ValidatedEditBox.java`：带校验提交语义的输入框。
 - `config/EntityListConfig.java`：`config/entitylist.json`，默认字段、范围夹取、旧版迁移、保存与 `configVersion`。
 - `util/DistanceFormat.java`、`HealthFormat.java`、`PlayerSpec.java`、`compat/ModMenuIntegration.java`。
@@ -51,7 +51,7 @@
 3. **位置**：左锚点为 `EDGE_PADDING + offsetX`，右锚点保留右边缘可见（1.3.5/1.3.6 已修极端偏移/超宽夹取）；底部锚点内容超高时的纵向夹取仍是已知旧行为，未要求时不要顺手改。
 4. **配置**：`schemaVersion=2` 的迁移只能执行一次；`allEntities`/`allDrops` 与选择列表的组合语义不能改；颜色是 6 位 `RRGGBB`；偏移范围 `-4096..4096`，scale `0.5..2.0`。
 5. **冻结**：排序冻结保存顺序；画面冻结保存快照；列表冻结保留快照但实时刷新玩家/数量；`keepFreeze` 控制离开后是否保留；切换世界重置；`cachedFreezeMode` 等缓存键要和配置版本/tick 匹配。
-6. **输入**：左键编号按分支实际代码，不要跨版本照搬：`1.21.9`–`1.21.11` 使用 `button == 0`，当前 `26.x` 代码使用 `button == 1`；新输入 API 使用 `MouseButtonEvent`/`KeyEvent`。所有自绘/半自绘界面都要防止点击穿透、焦点丢失和返回时误触。
+6. **输入**：左键编号按分支实际代码，不要跨版本照搬：`1.21.1`–`1.21.8` 的旧 `mouseClicked(..., int button)` 和 `1.21.9`–`1.21.11` 的新事件 API 都使用 `button == 0`；当前 `26.x` 代码使用 `button == 1`。新输入 API 使用 `MouseButtonEvent`/`KeyEvent`。所有自绘/半自绘界面都要防止点击穿透、焦点丢失和返回时误触。
 7. **动态资源**：不要把 `ItemStack`、`DefaultPlayerSkin.getDefaultSkin()` 等需要绑定组件/资源的对象放进静态初始化；26.3 在标题界面（Mod Menu 打开配置时）物品组件尚未绑定，静态初始化会导致 `ExceptionInInitializerError`，并污染整个 JVM 类状态。懒加载并捕获失败。
 8. **已修复问题不要重复报告**（除非当前代码真的回归）：
    - 1.3.5：右锚点超宽内容 x 夹取、FullList 冻结缓存键、`ValidatedEditBox` 原子校验。
@@ -94,7 +94,7 @@
 
 移植时还应注意：
 
-- 1.21.x 使用 Java 21 + Mojang 映射；26.x 使用 Java 25 + 无 remap，Fabric API 只引入实际使用的模块。
+- 1.21.x 使用 Java 21 + Mojang 映射；26.x 使用 Java 25 + 无 remap，Fabric API 只引入实际使用的模块。1.21.x 的 `gradle.properties` 带有本机 `org.gradle.java.home`（例如 `C:/Program Files/Java/jdk-21`），换机器构建时要改成本机路径或删掉并设置 `JAVA_HOME`。
 - 版本号、Fabric API、ModMenu、Loom、Gradle wrapper 必须互相匹配；不能只改 `minecraft_version`。
 - 资源包格式 `pack.mcmeta` 不参与 `compileJava` 检查，26.x 升级时要单独核对：26.1.2=84、26.2=88、26.3=`[97,1]`、26.4=104。
 - 需要迁移 `visible` 字段、`extractRenderState` 签名、`ResourceLocation`/`Identifier` 时，只在目标分支修改，不要改动已经能构建的旧分支。
@@ -119,6 +119,7 @@
   - 中文、英文和文言文本；
   - 设置页返回全屏列表不误触。
 - 未经用户明确授权，不要 commit / push / tag / 创建 Release；不要打印或提交任何 GitHub token；不要修改用户游戏实例。
+- 本工作副本的本地 `main` 与远端 `main` 可能因为是经 GitHub API 发布而具有不同的 commit SHA，但最终文件树内容一致；不要只凭 SHA 不一致就执行 `reset --hard`、强制推送或重新合并，先比较文件树/工作区状态。
 
 ## 6. 给 AI 的工作纪律（减少误挑刺）
 
