@@ -8,7 +8,7 @@
 
 ---
 
-[English](README.md) · [新 Minecraft 版本适配与构建指南](docs/VERSION_UPGRADE_GUIDE.zh-CN.md)
+[English](README.md)
 
 ## 定位和介绍
 
