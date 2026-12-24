@@ -1,5 +1,6 @@
 package com.dalict.elist.config;
 
+import com.dalict.elist.hud.Anchor;
 import com.dalict.elist.util.PlayerSpec;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -139,6 +140,7 @@ public final class EntityListConfig {
             }
 
             loaded.schemaVersion = 2;
+            loaded.anchor = Anchor.parse(loaded.anchor).name();
             loaded.sort = normalizeSort(loaded.sort);
             loaded.playerZone = normalizePlayerZone(loaded.playerZone);
             loaded.limitHide = normalizeLimitHide(loaded.limitHide);

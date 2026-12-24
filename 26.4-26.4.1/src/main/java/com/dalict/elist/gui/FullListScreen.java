@@ -171,6 +171,7 @@ public class FullListScreen extends Screen {
     private Build syncedBuild;
     private boolean rowsDirty = true;
     private boolean shownBefore;
+    private long textScrollStartAt = System.currentTimeMillis();
     private long ignoreClicksUntil;
 
     public FullListScreen() {
@@ -180,6 +181,7 @@ public class FullListScreen extends Screen {
     @Override
     public void added() {
         super.added();
+        this.textScrollStartAt = System.currentTimeMillis();
 
         // The settings screen can be closed with a double-click whose second press lands on this
         // footer's freeze buttons. Swallow the first press after returning to this screen.
@@ -532,40 +534,51 @@ public class FullListScreen extends Screen {
 
     private void drawSegments(GuiGraphicsExtractor g, List<Seg> segs, boolean departed,
                               int x, int y, int maxWidth) {
-        int cursor = x;
-        int limit = x + Math.max(0, maxWidth);
+        if (maxWidth <= 0 || segs.isEmpty()) return;
 
-        for (Seg seg : segs) {
-            if (cursor >= limit) break;
+        int totalWidth = 0;
+        for (Seg seg : segs) totalWidth += this.font.width(seg.text());
 
-            int remaining = limit - cursor;
-            String text = seg.text();
-            boolean truncated = this.font.width(text) > remaining;
-            if (truncated) text = fitText(this.font, text, remaining);
-
-            if (!text.isEmpty()) {
-                if (departed) {
-                    Component fadedText = Component.literal(text).withStyle(ChatFormatting.ITALIC);
-                    int faded = (seg.color() & 0xFFFFFF) | (DEPARTED_ALPHA << 24);
-                    g.text(this.font, fadedText, cursor, y, faded, true);
-                } else {
-                    g.text(this.font, text, cursor, y, seg.color(), true);
-                }
-                cursor += this.font.width(text);
-            }
-
-            if (truncated) break;
+        if (totalWidth <= maxWidth) {
+            drawSegmentRow(g, segs, departed, x, y);
+            return;
         }
+
+        int travel = totalWidth - maxWidth;
+        double speed = 0.024;
+        double pause = 1000.0;
+        double cycle = pause * 2.0 + travel / speed;
+        double phase = Math.max(0, System.currentTimeMillis() - this.textScrollStartAt) % cycle;
+        double shift;
+        if (phase < pause) {
+            shift = 0;
+        } else if (phase < pause + travel / speed) {
+            shift = (phase - pause) * speed;
+        } else {
+            shift = travel;
+        }
+
+        int startX = x - (int) Math.round(shift);
+        g.enableScissor(x, Math.max(0, y - 1), x + maxWidth, y + this.font.lineHeight + 1);
+        drawSegmentRow(g, segs, departed, startX, y);
+        g.disableScissor();
     }
 
-    private static String fitText(Font font, String text, int maxWidth) {
-        if (maxWidth <= 0) return "";
-        if (font.width(text) <= maxWidth) return text;
+    private void drawSegmentRow(GuiGraphicsExtractor g, List<Seg> segs, boolean departed, int x, int y) {
+        int cursor = x;
+        for (Seg seg : segs) {
+            String text = seg.text();
+            if (text.isEmpty()) continue;
 
-        int ellipsis = font.width("...");
-        if (maxWidth <= ellipsis) return font.plainSubstrByWidth(text, maxWidth);
-
-        return font.plainSubstrByWidth(text, maxWidth - ellipsis) + "...";
+            if (departed) {
+                Component fadedText = Component.literal(text).withStyle(ChatFormatting.ITALIC);
+                int faded = (seg.color() & 0xFFFFFF) | (DEPARTED_ALPHA << 24);
+                g.text(this.font, fadedText, cursor, y, faded, true);
+            } else {
+                g.text(this.font, text, cursor, y, seg.color(), true);
+            }
+            cursor += this.font.width(text);
+        }
     }
 
     private void drawFreezeBanner(GuiGraphicsExtractor g, Font font) {

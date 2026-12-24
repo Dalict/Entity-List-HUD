@@ -7,10 +7,10 @@
 ## 1. 项目是什么
 
 - 客户端 Fabric 模组 **Entity List HUD**，在屏幕边缘显示已加载的玩家、掉落物、实体列表，并提供 `H` 键全屏列表、冻结模式、设置、颜色配置、位置/大小拖动和实体/掉落物选择器。
-- 正式版本号：`1.3.8`。正式版一个模组版本归档一个 `dist/<mod_version>/`，包含下面全部 8 个 Minecraft 版本 jar 与 `SHA256SUMS.txt`。
+- 正式版本号：`1.3.9`。正式版一个模组版本归档一个 `dist/<mod_version>/`，包含下面全部 8 个 Minecraft 版本 jar 与 `SHA256SUMS.txt`。
 - 设计定位是**轻量、原生控件、小改动**；GUI 主要使用原版 `Button`、`EditBox`、`ContainerObjectSelectionList` 和 `HeaderAndFooterLayout`，这是有意选择，不是待重构的遗留问题。
 - 本仓库只有一条 git 分支 `main`。所谓“版本分支”是仓库根目录下的独立工程目录，不是 git 分支。
-- **1.3.8+ 只支持以下 8 个 Minecraft 版本**：
+- **1.3.9+ 只支持以下 8 个 Minecraft 版本**：
   `1.21.1`、`1.21.4`、`1.21.8`、`1.21.11`、`26.2`、`26.3`、`26.4`、`26.4.1`。
   其他版本不再提供源码目录或构建产物，也不要主动恢复。
 
@@ -48,8 +48,8 @@
 - `gui/MainConfigScreen.java`：主设置页，使用 `Screen` + `HeaderAndFooterLayout` + `SettingsList`，与 Ok Zoomer 风格一致。
 - `gui/SettingsList.java`：设置页列表包装，310px 列宽、150px 双列或 310px 单列、左对齐分组标题。
 - `gui/ColorConfigScreen.java`：颜色页，全部输入框/按钮 310px 居中。
-- `gui/PositionDragScreen.java`：位置与大小拖动页；预览块按当前 `playerZone`、`sort`、锚点行排序/对齐，支持 0.5x/0.75x/1.0x/1.25x/1.5x 预设，底部按钮为大小/完成。
-- `gui/FullListScreen.java`：`H` 全屏多栏列表；每个分类是独立的原生 `ContainerObjectSelectionList`，栏内顶部为居中加粗下划线标题；三种冻结模式（排序/画面/列表）及冻结状态。
+- `gui/PositionDragScreen.java`：位置与大小拖动页；预览块使用固定示例（1 个玩家 + 4 个分类），不受开关/过滤/行数上限影响，只按当前 `playerZone`、`sort`、锚点行展示位置排序/对齐，支持 0.5x/0.75x/1.0x/1.25x/1.5x/2.0x 预设，底部按钮为大小/完成。
+- `gui/FullListScreen.java`：`H` 全屏多栏列表；每个分类是独立的原生 `ContainerObjectSelectionList`，栏内顶部为居中加粗下划线标题，超宽行文本在栏内横向滚动而不是省略号截断；三种冻结模式（排序/画面/列表）及冻结状态。
 - `gui/PickerScreen.java`：双栏过滤选择器；参考 Language Reload/资源包布局，标题和搜索框在页眉，两栏各自原生列表/滚动条，行悬停高亮，组折叠和整组开关。
 - `gui/EntityPickerScreen.java`、`gui/DropPickerScreen.java`：实体/掉落物选择器数据源。
 - `gui/ValidatedEditBox.java`：带校验提交语义的输入框。
@@ -64,14 +64,14 @@
 2. **HUD** 在 `tickCache` 开启时每 tick 只构建一次布局；动画使用连续 `hidden` 0..1，可中途反向；退场行占位直到淡出结束；行数上限、幽灵行、玩家最后距离快照都要保持。
 3. **位置与边距**：锚点公式仍是左 `EDGE_PADDING + offsetX` / 右 `screenWidth - EDGE_PADDING - blockWidth + offsetX`；正常大小内容必须保留至少 `EDGE_PADDING = 2` 屏幕边距，贴边偏移为 `0`，不能再出现 `-2`/`+2` 把文本推到物理边缘；极端超宽内容保留可见性回退。拖动页按贴边/居中的相对偏移换算，不依赖预览块绝对尺寸。
 4. **拖动排序预览**：`playerZone=AUTO` 且锚点行为 `BOTTOM` 时玩家行在底部；`sort=AUTO` 时最长行在顶部（锚点非底部）或底部（锚点底部）；右锚点文本右对齐。
-5. **配置**：`schemaVersion=2` 的迁移只能执行一次；`allEntities`/`allDrops` 与选择列表的组合语义不能改；颜色是 6 位 `RRGGBB`；偏移范围 `-4096..4096`，scale `0.5..2.0`。已删除字段旧配置中存在时会被 Gson 忽略，下次保存自动清理。
+5. **配置**：`schemaVersion=2` 的迁移只能执行一次；`allEntities`/`allDrops` 与选择列表的组合语义不能改；颜色是 6 位 `RRGGBB`；偏移范围 `-4096..4096`，scale `0.5..2.0`；加载时会把无效 `anchor` 规范化回默认锚点。已删除字段旧配置中存在时会被 Gson 忽略，下次保存自动清理。
 6. **数量格式**：固定为 ` xN`，不再有 `[xN]` 和括号颜色设置。
 7. **屏幕显示**：HUD 在聊天栏显示，在背包/容器和其他界面隐藏；这两个开关已移除，不要恢复。
 8. **冻结**：排序冻结保存顺序；画面冻结保存快照；列表冻结保留快照但实时刷新玩家/数量；`keepFreeze` 控制离开后是否保留；切换世界重置；`cachedFreezeMode` 等缓存键要和配置版本/tick 匹配。
 9. **输入与渲染 API 断点**：
    - 左键编号：`1.21.1`、`1.21.4`、`1.21.8`、`1.21.11`、`26.2` 使用 `0`；`26.3`、`26.4`、`26.4.1` 使用 `1`（SDL）。
    - `1.21.1` / `1.21.4` / `1.21.8`：`GuiGraphics`、`render`、`drawString`、旧 `mouseClicked(double,double,int)`、旧 `Entry.render(...)`；旧版列表只支持固定 `itemHeight`，不支持可变行高，因此 `1.21.1-1.21.4` 与 `1.21.8` 的列表标题/分组行使用固定行高适配，间距与 26.x 略有差异。
-   - `1.21.1–1.21.4`：`1.21.1` 没有 `Screen.getFont()`、`scrollAmount()`，`replaceEntries` 为 protected，滚动条方法名也不同；该分支用 `Minecraft.getInstance().font`、列表子类包装方法和反射滚动辅助兼容 `1.21.1` 与 `1.21.4`，不要随意简化。`1.21.1–1.21.4` 使用 `PoseStack.pushPose/popPose` 和手动背景跳过逻辑。
+   - `1.21.1–1.21.4`：`1.21.1` 没有 `Screen.getFont()`、`scrollAmount()`，`replaceEntries` 为 protected，滚动条方法名也不同；该分支用 `Minecraft.getInstance().font`、列表子类包装方法和按方法签名查找的反射滚动辅助兼容 `1.21.1` 与 `1.21.4`（不要按字符串方法名反射），选择器标题也通过签名/字段类型兼容列表头部。`1.21.1–1.21.4` 使用 `PoseStack.pushPose/popPose` 和手动背景跳过逻辑。
    - `1.21.8`：`Matrix3x2fStack`，旧列表/输入 API，`Screen.render` 不再自动画背景。
    - `1.21.11`：`GuiGraphics`、`renderContent`、`MouseButtonEvent`（左键 0）、`ResourceLocation`/`Identifier` 以该分支代码为准。
    - `26.2`：`GuiGraphicsExtractor` 四参数 `extractRenderState`、`minecraft.gui.setScreen`、左键 0。
@@ -94,7 +94,7 @@
 
 ## 5. 构建、归档与发布约定
 
-- 正式版归档一个模组版本一个 `dist/<mod_version>/`，`1.3.8` 应包含上述 8 个 Minecraft 版本 jar：
+- 正式版归档一个模组版本一个 `dist/<mod_version>/`，`1.3.9` 应包含上述 8 个 Minecraft 版本 jar：
   `1.21.1`、`1.21.4`、`1.21.8`、`1.21.11`、`26.2`、`26.3`、`26.4`、`26.4.1`，以及 `SHA256SUMS.txt`。
 - **更新日志面向普通玩家，GitHub Release 使用英文**：用直白的英文描述玩家能理解的症状和变化，不要写类名、方法名、API、分支目录、提交哈希或内部实现。
 - 发布前检查：

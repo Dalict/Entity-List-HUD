@@ -25,7 +25,7 @@ import java.util.Locale;
  * and writes the resulting anchor and X/Y offsets back to the config.
  */
 public class PositionDragScreen extends Screen {
-    private static final double[] SCALE_PRESETS = {0.5, 0.75, 1.0, 1.25, 1.5};
+    private static final double[] SCALE_PRESETS = {0.5, 0.75, 1.0, 1.25, 1.5, 2.0};
 
     private record Seg(String text, int color) {
     }
@@ -74,6 +74,11 @@ public class PositionDragScreen extends Screen {
         this.positionFromConfig();
     }
 
+    /**
+     * Fixed representative sample (one player plus the four category rows). Section switches,
+     * picker filters and line limits intentionally do not affect the preview; it only shows how
+     * position, sorting and player-zone placement behave while dragging.
+     */
     private void buildSample() {
         EntityListConfig cfg = EntityListConfig.get();
         this.sectionLines.clear();

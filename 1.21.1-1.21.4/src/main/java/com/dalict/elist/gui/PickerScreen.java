@@ -1,5 +1,6 @@
 package com.dalict.elist.gui;
 
+import com.dalict.elist.EntityListMod;
 import com.dalict.elist.config.EntityListConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -104,15 +105,22 @@ public abstract class PickerScreen extends Screen {
     }
 
     private static double scrollOf(ContainerObjectSelectionList<?> list) {
-        try {
-            return (double) list.getClass().getMethod("scrollAmount").invoke(list);
-        } catch (ReflectiveOperationException e) {
-            try {
-                return (double) list.getClass().getMethod("getScrollAmount").invoke(list);
-            } catch (ReflectiveOperationException ex) {
-                return 0;
+        for (Class<?> type = list.getClass(); type != null; type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                if (!Modifier.isPublic(method.getModifiers())
+                    || method.isSynthetic()
+                    || method.getParameterCount() != 0
+                    || method.getReturnType() != double.class) {
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    return (double) method.invoke(list);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                }
             }
         }
+        return 0;
     }
 
     @Override
@@ -374,38 +382,51 @@ public abstract class PickerScreen extends Screen {
             super(minecraft, width, height, y, ROW_H);
             this.side = side;
             this.centerListVertically = false;
-            enableHeader();
+            if (!enableHeader()) {
+                EntityListMod.LOGGER.warn("Picker header could not be enabled on this version");
+            }
         }
 
         /**
          * 1.21.1 exposes setRenderHeader; 1.21.4 uses a constructor/private flag instead.
          * Resolve by signature/field type so one source file compiles and runs on both.
          */
-        private void enableHeader() {
+        private boolean enableHeader() {
             try {
                 for (Method method : AbstractSelectionList.class.getDeclaredMethods()) {
                     Class<?>[] parameters = method.getParameterTypes();
-                    if (parameters.length == 2 && parameters[0] == boolean.class
-                        && parameters[1] == int.class && method.getReturnType() == void.class) {
+                    if (!method.isSynthetic() && parameters.length == 2
+                        && parameters[0] == boolean.class && parameters[1] == int.class
+                        && method.getReturnType() == void.class) {
                         method.setAccessible(true);
                         method.invoke(this, true, TITLE_H);
-                        return;
+                        return true;
                     }
                 }
             } catch (ReflectiveOperationException | RuntimeException ignored) {
             }
 
-            this.headerHeight = TITLE_H;
-            try {
-                for (Field field : AbstractSelectionList.class.getDeclaredFields()) {
-                    if (field.getType() == boolean.class && Modifier.isPrivate(field.getModifiers())) {
-                        field.setAccessible(true);
-                        field.setBoolean(this, true);
-                        return;
-                    }
+            List<Field> candidates = new ArrayList<>();
+            for (Field field : AbstractSelectionList.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())
+                    && field.getType() == boolean.class
+                    && Modifier.isPrivate(field.getModifiers())) {
+                    candidates.add(field);
                 }
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
             }
+            if (candidates.size() == 1) {
+                try {
+                    Field field = candidates.get(0);
+                    field.setAccessible(true);
+                    field.setBoolean(this, true);
+                    this.headerHeight = TITLE_H;
+                    if (field.getBoolean(this)) return true;
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                }
+            }
+
+            this.headerHeight = 0;
+            return false;
         }
 
         void setTotal(int total) {
