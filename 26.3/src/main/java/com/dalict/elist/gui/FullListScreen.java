@@ -11,8 +11,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,16 +39,19 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The full list behind the H key: grouped text rows, search, collapsible groups and a scrollbar,
- * drawn over the vanilla menu background.
+ * The full list behind the H key: search, category columns, and native scrollable lists over
+ * the vanilla menu background.
  */
 public class FullListScreen extends Screen {
-    private static final int PANEL_TOP = 82;
-    private static final int PANEL_BOTTOM = 54;
-    private static final int LINE_HEIGHT = 12;
-    private static final int HEADER_HEIGHT = 16;
+    private static final String[] CATEGORIES = {"players", "drops", "hostile", "friendly", "other"};
+    private static final int LIST_TOP = 68;
+    private static final int LIST_BOTTOM_MARGIN = 54;
+    private static final int ITEM_HEIGHT = 14;
+    private static final int GRID_MARGIN = 12;
+    private static final int GRID_GAP = 8;
+    private static final int MIN_COLUMN_WIDTH = 110;
+    private static final int MAX_COLUMN_WIDTH = 420;
     private static final int HINT_COLOR = 0xFFAAAAAA;
-    private static final int HEADER_HOVER_COLOR = 0x30FFFFFF;
     private static final int FREEZE_COLOR = 0xFF55AAFF;
     private static final int DEPARTED_ALPHA = 0x80;
     private static final DateTimeFormatter FREEZE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -85,11 +91,13 @@ public class FullListScreen extends Screen {
     private record Build(List<Row> visible, List<Row> all, Map<String, Integer> counts) {
     }
 
+    private record Pane(String group, int x, int y, int width, int height) {
+    }
+
     private static final class FrozenEntry {
         final String group;
         final String id;
         final String name;
-        final int nameColor;
         final RowKind kind;
         Row snapshot;
         String playerNameText;
@@ -109,7 +117,6 @@ public class FullListScreen extends Screen {
 
             Seg first = row.segs().isEmpty() ? new Seg("", 0xFFFFFFFF) : row.segs().get(0);
             this.name = first.text();
-            this.nameColor = first.color();
         }
 
         String selectionId() {
@@ -148,12 +155,10 @@ public class FullListScreen extends Screen {
     private static List<FrozenEntry> frozenEntries;
     private static Level lastFreezeLevel;
 
-    private final Set<String> collapsed = new HashSet<>();
-    private final Scrollbar scrollbar = new Scrollbar();
-
     private String query = "";
-    private int scroll;
-    private boolean draggingScrollbar;
+    private final Map<String, HudList> lists = new LinkedHashMap<>();
+    private final Map<String, List<Row>> syncedGroups = new HashMap<>();
+    private List<Pane> panes = List.of();
     private EditBox search;
     private Button freezeSortButton;
     private Button freezeScreenButton;
@@ -163,6 +168,7 @@ public class FullListScreen extends Screen {
     private int cachedConfigVersion = -1;
     private FreezeMode cachedFreezeMode;
     private Build cachedBuild;
+    private Build syncedBuild;
     private boolean rowsDirty = true;
     private boolean shownBefore;
     private long ignoreClicksUntil;
@@ -188,12 +194,16 @@ public class FullListScreen extends Screen {
 
     @Override
     protected void init() {
+        lists.clear();
+        syncedGroups.clear();
+        panes = List.of();
+
         search = new EditBox(this.font, this.width / 2 - 100, 44, 200, 18, Component.empty());
         search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-            scroll = 0;
+            for (HudList list : lists.values()) list.setScrollAmount(0);
             rowsDirty = true;
         });
         addRenderableWidget(search);
@@ -231,8 +241,19 @@ public class FullListScreen extends Screen {
             EntityListMod.collector().tick(this.minecraft);
         }
 
+        for (String group : CATEGORIES) {
+            HudList column = new HudList(this.minecraft, this.width, 40, LIST_TOP);
+            column.visible = false;
+            lists.put(group, column);
+            addRenderableWidget(column);
+        }
+
         rowsDirty = true;
         cachedBuild = null;
+        syncedBuild = null;
+        if (!"OFF".equals(EntityListConfig.get().master)) {
+            syncEntries(rows());
+        }
     }
 
     private Button freezeButton(FreezeMode mode, int x, int y, int width) {
@@ -374,13 +395,6 @@ public class FullListScreen extends Screen {
         }
     }
 
-    private void toggleGroup(String group) {
-        if (!query.isEmpty()) return;
-
-        if (!collapsed.add(group)) collapsed.remove(group);
-        rowsDirty = true;
-    }
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         Font font = this.font;
@@ -400,7 +414,7 @@ public class FullListScreen extends Screen {
         }
 
         Build build = rows();
-        List<Row> rows = build.visible();
+        syncEntries(build);
 
         // The total describes all nearby entries; while searching, group counts already show
         // matches, so showing a filtered total under that wording would be misleading.
@@ -416,65 +430,142 @@ public class FullListScreen extends Screen {
         String closeText = Component.translatable("entitylist.list.close", closeKey).getString();
         g.text(font, closeText, this.width / 2 - font.width(closeText) / 2, 30, HINT_COLOR, true);
 
-        int panelHeight = this.height - PANEL_TOP - PANEL_BOTTOM;
-        int contentHeight = calculateContentHeight(rows);
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight - panelHeight)));
-
-        int y = PANEL_TOP - scroll;
-        int contentWidth = calculateContentWidth(build, font);
-        int left = (this.width - contentWidth) / 2;
-
-        scrollbar.geometry(left + contentWidth + 6, PANEL_TOP, panelHeight);
-        scrollbar.state(scroll, Math.max(0, contentHeight - panelHeight));
-
-        g.enableScissor(left - 2, PANEL_TOP - 2, left + contentWidth + 2, PANEL_TOP + panelHeight + 2);
-
-        for (Row row : rows) {
-            int rowH = rowHeight(row);
-            boolean visible = y + rowH > PANEL_TOP && y < PANEL_TOP + panelHeight;
-
-            if (row.header()) {
-                if (visible) {
-                    boolean hovered = query.isEmpty()
-                        && mouseX >= left - 2 && mouseX < left + contentWidth + 2
-                        && mouseY >= y && mouseY < y + rowH;
-
-                    if (hovered) g.fill(left - 2, y, left + contentWidth + 2, y + rowH, HEADER_HOVER_COLOR);
-
-                    boolean isCollapsed = query.isEmpty() && collapsed.contains(row.group());
-                    int count = build.counts().getOrDefault(row.group(), 0);
-                    String label = Component.translatable("entitylist.group." + row.group()).getString();
-                    String headerText = label + " (" + count + ")";
-                    int textX = left + (contentWidth - font.width(headerText)) / 2;
-
-                    drawCollapseSymbol(g, font, isCollapsed, left + 2, y + 4, hovered);
-                    g.text(font, headerText, textX, y + 4, 0xFFFFFFFF, true);
-                }
-            } else if (visible) {
-                double cursor = left;
-
-                for (Seg seg : row.segs()) {
-                    if (row.departed()) {
-                        Component text = Component.literal(seg.text()).withStyle(ChatFormatting.ITALIC);
-                        int faded = (seg.color() & 0xFFFFFF) | (DEPARTED_ALPHA << 24);
-                        g.text(font, text, (int) Math.round(cursor), y, faded, true);
-                    } else {
-                        g.text(font, seg.text(), (int) Math.round(cursor), y, seg.color(), true);
-                    }
-
-                    cursor += font.width(seg.text());
-                }
-            }
-
-            y += rowH;
-        }
-
-        g.disableScissor();
-
-        scrollbar.render(g, mouseX, mouseY);
         drawFreezeBanner(g, font);
 
         super.extractRenderState(g, mouseX, mouseY, delta);
+    }
+
+    private void syncEntries(Build build) {
+        if (build.equals(syncedBuild)) {
+            applyPaneStates();
+            return;
+        }
+
+        syncedBuild = build;
+        Map<String, List<Row>> grouped = new LinkedHashMap<>();
+        for (String group : CATEGORIES) grouped.put(group, new ArrayList<>());
+
+        for (Row row : build.visible()) {
+            if (row.header()) continue;
+            grouped.computeIfAbsent(row.group(), key -> new ArrayList<>()).add(row);
+        }
+
+        for (String group : CATEGORIES) {
+            HudList list = lists.get(group);
+            if (list == null) continue;
+
+            List<Row> rows = grouped.getOrDefault(group, List.of());
+            List<Row> previous = syncedGroups.get(group);
+            if (rows.equals(previous)) continue;
+            syncedGroups.put(group, List.copyOf(rows));
+
+            List<HudEntry> entries = new ArrayList<>(rows.size() + 1);
+            if (!rows.isEmpty()) {
+                entries.add(new HeaderEntry(list, group, rows.size()));
+                for (Row row : rows) entries.add(new ItemEntry(list, row));
+            }
+
+            double scroll = list.scrollAmount();
+            list.replaceEntries(entries);
+            list.setScrollAmount(scroll);
+            if (list.getFocused() != null) list.setFocused(null);
+        }
+
+        layoutPanes(grouped);
+    }
+
+    private void layoutPanes(Map<String, List<Row>> grouped) {
+        List<String> active = new ArrayList<>();
+        for (String group : CATEGORIES) {
+            if (!grouped.getOrDefault(group, List.of()).isEmpty()) active.add(group);
+        }
+
+        panes = List.of();
+        if (active.isEmpty()) {
+            applyPaneStates();
+            return;
+        }
+
+        int usableWidth = Math.max(80, this.width - GRID_MARGIN * 2);
+        int maxColumns = Math.max(1, (usableWidth + GRID_GAP) / (MIN_COLUMN_WIDTH + GRID_GAP));
+        int columns = Math.min(active.size(), maxColumns);
+        int rawColumnWidth = (usableWidth - (columns - 1) * GRID_GAP) / columns;
+        int columnWidth = Math.max(60, Math.min(MAX_COLUMN_WIDTH, rawColumnWidth));
+
+        int availableHeight = Math.max(40, this.height - LIST_TOP - LIST_BOTTOM_MARGIN);
+        int gridRows = (active.size() + columns - 1) / columns;
+        int rowHeight = Math.max(20, (availableHeight - (gridRows - 1) * GRID_GAP) / gridRows);
+
+        List<Pane> laidOut = new ArrayList<>(active.size());
+        for (int index = 0; index < active.size(); index++) {
+            int row = index / columns;
+            int column = index % columns;
+            int rowStart = row * columns;
+            int rowItems = Math.min(columns, active.size() - rowStart);
+            int rowWidth = rowItems * columnWidth + (rowItems - 1) * GRID_GAP;
+            int rowX = (this.width - rowWidth) / 2;
+
+            int x = rowX + column * (columnWidth + GRID_GAP);
+            int y = LIST_TOP + row * (rowHeight + GRID_GAP);
+            String group = active.get(index);
+            laidOut.add(new Pane(group, x, y, columnWidth, rowHeight));
+        }
+
+        panes = laidOut;
+        applyPaneStates();
+    }
+
+    private void applyPaneStates() {
+        for (HudList list : lists.values()) list.visible = false;
+
+        for (Pane pane : panes) {
+            HudList list = lists.get(pane.group());
+            if (list == null) continue;
+
+            list.visible = true;
+            if (list.getX() != pane.x() || list.getY() != pane.y()
+                || list.getWidth() != pane.width() || list.getHeight() != pane.height()) {
+                list.updateSizeAndPosition(pane.width(), pane.height(), pane.x(), pane.y());
+            }
+        }
+    }
+
+    private void drawSegments(GuiGraphicsExtractor g, List<Seg> segs, boolean departed,
+                              int x, int y, int maxWidth) {
+        int cursor = x;
+        int limit = x + Math.max(0, maxWidth);
+
+        for (Seg seg : segs) {
+            if (cursor >= limit) break;
+
+            int remaining = limit - cursor;
+            String text = seg.text();
+            boolean truncated = this.font.width(text) > remaining;
+            if (truncated) text = fitText(this.font, text, remaining);
+
+            if (!text.isEmpty()) {
+                if (departed) {
+                    Component fadedText = Component.literal(text).withStyle(ChatFormatting.ITALIC);
+                    int faded = (seg.color() & 0xFFFFFF) | (DEPARTED_ALPHA << 24);
+                    g.text(this.font, fadedText, cursor, y, faded, true);
+                } else {
+                    g.text(this.font, text, cursor, y, seg.color(), true);
+                }
+                cursor += this.font.width(text);
+            }
+
+            if (truncated) break;
+        }
+    }
+
+    private static String fitText(Font font, String text, int maxWidth) {
+        if (maxWidth <= 0) return "";
+        if (font.width(text) <= maxWidth) return text;
+
+        int ellipsis = font.width("...");
+        if (maxWidth <= ellipsis) return font.plainSubstrByWidth(text, maxWidth);
+
+        return font.plainSubstrByWidth(text, maxWidth - ellipsis) + "...";
     }
 
     private void drawFreezeBanner(GuiGraphicsExtractor g, Font font) {
@@ -506,13 +597,10 @@ public class FullListScreen extends Screen {
 
     private void renderDisabled(GuiGraphicsExtractor g, Font font) {
         if (search != null) search.visible = false;
+        for (HudList list : lists.values()) list.visible = false;
         setFreezeButtonsVisible(false);
 
         this.clearFocus();
-
-        scroll = 0;
-        draggingScrollbar = false;
-        scrollbar.state(0, 0);
 
         g.text(font, this.title, this.width / 2 - font.width(this.title) / 2, 16, 0xFFFFFFFF, true);
 
@@ -527,66 +615,94 @@ public class FullListScreen extends Screen {
         g.text(font, closeText, this.width / 2 - font.width(closeText) / 2, this.height - 24, HINT_COLOR, true);
     }
 
-    private static int width(Row row, Font font) {
-        int width = 0;
-        for (Seg seg : row.segs()) width += font.width(seg.text());
-
-        return width;
-    }
-
-    private static int rowHeight(Row row) {
-        return row.header() ? HEADER_HEIGHT : LINE_HEIGHT;
-    }
-
-    private static void drawCollapseSymbol(GuiGraphicsExtractor g, Font font, boolean collapsed,
-                                           int x, int y, boolean hovered) {
-        g.text(font, collapsed ? "+" : "-", x, y, hovered ? 0xFFFFFF55 : 0xFFFFFFFF, true);
-    }
-
-    private static int calculateContentHeight(List<Row> rows) {
-        int height = 0;
-        for (Row row : rows) height += rowHeight(row);
-
-        return height;
-    }
-
-    private int calculateContentWidth(Build build, Font font) {
-        int contentWidth = 180;
-
-        for (Row row : build.all()) {
-            if (row.header()) continue;
-            contentWidth = Math.max(contentWidth, width(row, font));
+    private final class HudList extends ContainerObjectSelectionList<HudEntry> {
+        HudList(Minecraft minecraft, int width, int height, int y) {
+            super(minecraft, width, height, y, ITEM_HEIGHT);
+            this.centerListVertically = false;
         }
 
-        return Math.min(contentWidth, this.width - 40);
-    }
-
-    private String headerAt(double mouseX, double mouseY) {
-        if (!query.isEmpty()) return null;
-        if (mouseY < PANEL_TOP || mouseY >= this.height - PANEL_BOTTOM) return null;
-
-        Build build = rows();
-        Font font = this.font;
-        int contentWidth = calculateContentWidth(build, font);
-        int left = (this.width - contentWidth) / 2;
-
-        if (mouseX < left - 2 || mouseX >= left + contentWidth + 2) return null;
-
-        int panelHeight = this.height - PANEL_TOP - PANEL_BOTTOM;
-        int maxScroll = Math.max(0, calculateContentHeight(build.visible()) - panelHeight);
-        scroll = Math.max(0, Math.min(scroll, maxScroll));
-
-        int y = PANEL_TOP - scroll;
-
-        for (Row row : build.visible()) {
-            int rowH = rowHeight(row);
-
-            if (row.header() && mouseY >= y && mouseY < y + rowH) return row.group();
-
-            y += rowH;
+        @Override
+        public int getRowWidth() {
+            return Math.max(80, this.width - 4);
         }
 
-        return null;
+        @Override
+        protected int scrollBarX() {
+            return this.getRight() - this.scrollbarWidth();
+        }
+
+        boolean isScrollable() {
+            return this.scrollable();
+        }
+
+        boolean scrollbarAt(double x, double y) {
+            return this.isOverScrollbar(x, y);
+        }
+    }
+
+    private abstract class HudEntry extends ContainerObjectSelectionList.Entry<HudEntry> {
+        final HudList owner;
+
+        HudEntry(HudList owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public int getWidth() {
+            return super.getWidth() - (this.owner.isScrollable() ? this.owner.scrollbarWidth() : 0);
+        }
+    }
+
+    private final class HeaderEntry extends HudEntry {
+        private final Component text;
+
+        HeaderEntry(HudList owner, String group, int count) {
+            super(owner);
+            this.text = Component.translatable("entitylist.group." + group)
+                .append(" (" + count + ")")
+                .withStyle(ChatFormatting.UNDERLINE, ChatFormatting.BOLD);
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            graphics.centeredText(font, this.text, this.getX() + this.getWidth() / 2,
+                this.getContentY(), 0xFFFFFFFF);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    private final class ItemEntry extends HudEntry {
+        private final Row row;
+
+        ItemEntry(HudList owner, Row row) {
+            super(owner);
+            this.row = row;
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            drawSegments(graphics, this.row.segs(), this.row.departed(),
+                this.getContentX(), this.getContentY(), this.getContentWidth());
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
     }
 
     private Build rows() {
@@ -894,8 +1010,7 @@ public class FullListScreen extends Screen {
         all.addAll(content);
 
         visible.add(new Row(group, true, List.of(), ""));
-
-        if (!collapsed.contains(group) || !query.isEmpty()) visible.addAll(content);
+        visible.addAll(content);
     }
 
     private boolean matches(String name, String id) {
@@ -929,77 +1044,51 @@ public class FullListScreen extends Screen {
 
     private static void addCountSegs(List<Seg> segs, EntityListConfig cfg, int count) {
         int countColor = cfg.color(cfg.countColor, 0xFFFFFFFF);
-        String style = cfg.countStyle == null ? "x3" : cfg.countStyle;
-
-        if (style.startsWith("[")) {
-            int bracketColor = cfg.color(cfg.bracketColor, 0xFFFFFFFF);
-            segs.add(new Seg(" [", bracketColor));
-            segs.add(new Seg("x" + count, countColor));
-            segs.add(new Seg("]", bracketColor));
-        } else {
-            segs.add(new Seg(" x" + count, countColor));
-        }
+        segs.add(new Seg(" x" + count, countColor));
     }
 
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
-        if ("OFF".equals(EntityListConfig.get().master)) return super.mouseClicked(click, doubled);
 
-        // SDL button ids: 1 = left, 2 = middle, 3 = right
-        if (click.button() == 1) {
-            if (scrollbar.contains(click.x(), click.y())) {
-                this.clearFocus();
-                scrollbar.beginDrag(click.y());
-                scroll = scrollbar.scrollForMouse(click.y());
-                draggingScrollbar = true;
-                return true;
-            }
-
-            // a click anywhere else cancels a stale drag from a missed release
-            draggingScrollbar = false;
-
-            String group = headerAt(click.x(), click.y());
-
-            if (group != null) {
-                this.clearFocus();
-                toggleGroup(group);
-                return true;
+        boolean searchWasFocused = search != null && search.isFocused();
+        HudList clickedList = null;
+        boolean scrollbarClick = false;
+        if (searchWasFocused) {
+            for (Pane pane : panes) {
+                if (click.x() >= pane.x() && click.x() < pane.x() + pane.width()
+                    && click.y() >= pane.y() && click.y() < pane.y() + pane.height()) {
+                    clickedList = lists.get(pane.group());
+                    if (clickedList != null) scrollbarClick = clickedList.scrollbarAt(click.x(), click.y());
+                    break;
+                }
             }
         }
 
-        return super.mouseClicked(click, doubled);
-    }
+        boolean handled = super.mouseClicked(click, doubled);
 
-    @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent click, double offsetX, double offsetY) {
-        if (draggingScrollbar) {
-            scroll = scrollbar.scrollForMouse(click.y());
-            return true;
+        // Keep search focused when clicking non-interactive row text; only controls and the
+        // scrollbar should take focus away from it.
+        if (searchWasFocused && clickedList != null && !scrollbarClick) {
+            this.setDragging(false);
+            this.setFocused(search);
         }
 
-        return super.mouseDragged(click, offsetX, offsetY);
-    }
-
-    @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent click) {
-        if (draggingScrollbar && click.button() == 1) {
-            draggingScrollbar = false;
-            return true;
-        }
-
-        return super.mouseReleased(click);
+        return handled;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if ("OFF".equals(EntityListConfig.get().master)) {
-            return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
-        }
-
-        if (mouseY >= PANEL_TOP && mouseY < this.height - PANEL_BOTTOM) {
-            scroll -= (int) (vertical * LINE_HEIGHT * 3);
-            return true;
+        if (!"OFF".equals(EntityListConfig.get().master)) {
+            for (Pane pane : panes) {
+                if (mouseX >= pane.x() && mouseX < pane.x() + pane.width()
+                    && mouseY >= pane.y() && mouseY < pane.y() + pane.height()) {
+                    HudList column = lists.get(pane.group());
+                    if (column != null && column.visible) {
+                        return column.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+                    }
+                }
+            }
         }
 
         return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);

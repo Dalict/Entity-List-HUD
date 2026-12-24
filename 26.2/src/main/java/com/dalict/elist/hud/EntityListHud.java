@@ -13,7 +13,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -117,21 +116,9 @@ public class EntityListHud implements HudElement {
 
         // MiniHUD behaviour: keep the hud in chat, hide it for containers and every other screen.
         Screen screen = mc.gui.screen();
-        if (screen != null) {
-            if (screen instanceof ChatScreen) {
-                if (!cfg.showInChat) {
-                    clearAnimations();
-                    return;
-                }
-            } else if (screen instanceof AbstractContainerScreen<?>) {
-                if (!cfg.showInInventory) {
-                    clearAnimations();
-                    return;
-                }
-            } else {
-                clearAnimations();
-                return;
-            }
+        if (screen != null && !(screen instanceof ChatScreen)) {
+            clearAnimations();
+            return;
         }
 
         if (cfg.hideOnDebug && mc.debugEntries.isOverlayVisible()) {
@@ -374,13 +361,22 @@ public class EntityListHud implements HudElement {
         int screenHeight = g.guiHeight();
 
         double x;
+        double maxX = screenWidth - EDGE_PADDING - blockWidth;
         if (anchor.left) {
             x = EDGE_PADDING + cfg.offsetX;
-            x = Math.max(0, Math.min(x, Math.max(0, screenWidth - blockWidth)));
+            if (maxX >= EDGE_PADDING) {
+                x = Math.max(EDGE_PADDING, Math.min(x, maxX));
+            } else {
+                x = Math.max(0, Math.min(x, Math.max(0, screenWidth - blockWidth)));
+            }
         } else {
             x = screenWidth - EDGE_PADDING - blockWidth + cfg.offsetX;
             if (blockWidth <= screenWidth) {
-                x = Math.max(0, Math.min(x, screenWidth - blockWidth));
+                if (maxX >= EDGE_PADDING) {
+                    x = Math.max(EDGE_PADDING, Math.min(x, maxX));
+                } else {
+                    x = Math.max(0, Math.min(x, screenWidth - blockWidth));
+                }
             } else {
                 // Overwide content must keep its right edge visible for right-side anchors.
                 x = Math.max(EDGE_PADDING - blockWidth, Math.min(x, screenWidth - blockWidth));
@@ -392,7 +388,12 @@ public class EntityListHud implements HudElement {
             default -> (screenHeight - blockHeight) / 2.0 + cfg.offsetY;
         };
 
-        targetY = Math.max(0, Math.min(targetY, screenHeight - blockHeight));
+        double maxY = screenHeight - EDGE_PADDING - blockHeight;
+        if (maxY >= EDGE_PADDING) {
+            targetY = Math.max(EDGE_PADDING, Math.min(targetY, maxY));
+        } else {
+            targetY = Math.max(0, Math.min(targetY, screenHeight - blockHeight));
+        }
 
         // No position tween for the block: rows stay at their real slots and only the fade/slide
         // overlay is animated. A row that leaves keeps its slot until that overlay finishes.
@@ -600,16 +601,7 @@ public class EntityListHud implements HudElement {
 
     private static void addCountSegs(List<Seg> segs, EntityListConfig cfg, int count) {
         int countColor = cfg.color(cfg.countColor, 0xFFFFFFFF);
-        String style = cfg.countStyle == null ? "x3" : cfg.countStyle;
-
-        if (style.startsWith("[")) {
-            int bracketColor = cfg.color(cfg.bracketColor, 0xFFFFFFFF);
-            segs.add(new Seg(" [", bracketColor));
-            segs.add(new Seg("x" + count, countColor));
-            segs.add(new Seg("]", bracketColor));
-        } else {
-            segs.add(new Seg(" x" + count, countColor));
-        }
+        segs.add(new Seg(" x" + count, countColor));
     }
 
     /**

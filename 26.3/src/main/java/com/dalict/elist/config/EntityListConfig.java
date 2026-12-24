@@ -60,10 +60,6 @@ public final class EntityListConfig {
     // HUD switch: OFF only hides the HUD, the H screen still works
     public boolean hudEnabled = true;
 
-    // screens in which the hud keeps rendering, MiniHUD defaults: chat yes, containers no
-    public boolean showInChat = true;
-    public boolean showInInventory = false;
-
     // colors, RRGGBB
     public String playerColor = "FFFFFF";
     public String friendlyColor = "55FF55";
@@ -71,7 +67,6 @@ public final class EntityListConfig {
     public String otherColor = "AA55FF";
     public String dropsColor = "FFFF55";
     public String countColor = "FFFFFF";
-    public String bracketColor = "FFFFFF";
     public String healthHighColor = "55FF55";
     public String healthMediumColor = "FFAA00";
     public String healthLowColor = "FF5555";
@@ -87,7 +82,6 @@ public final class EntityListConfig {
 
     // misc
     public boolean shadow = true;
-    public String countStyle = "x3";
     public boolean hideOnDebug = true;
 
     // advanced
@@ -155,7 +149,6 @@ public final class EntityListConfig {
             loaded.otherColor = normalizeColor(loaded.otherColor, "AA55FF");
             loaded.dropsColor = normalizeColor(loaded.dropsColor, "FFFF55");
             loaded.countColor = normalizeColor(loaded.countColor, "FFFFFF");
-            loaded.bracketColor = normalizeColor(loaded.bracketColor, "FFFFFF");
             loaded.healthHighColor = normalizeColor(loaded.healthHighColor, "55FF55");
             loaded.healthMediumColor = normalizeColor(loaded.healthMediumColor, "FFAA00");
             loaded.healthLowColor = normalizeColor(loaded.healthLowColor, "FF5555");

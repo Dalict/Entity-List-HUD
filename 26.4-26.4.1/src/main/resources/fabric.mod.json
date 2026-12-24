@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "entitylist",
+  "version": "${version}",
+  "name": "Entity List HUD",
+  "description": "A lightweight HUD that lists loaded players, dropped items, and entities around you.",
+  "authors": [
+    "Dalict"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/project/entity-list-hud",
+    "sources": "https://github.com/Dalict/Entity-List-HUD",
+    "issues": "https://github.com/Dalict/Entity-List-HUD/issues",
+    "modrinth": "https://modrinth.com/project/entity-list-hud"
+  },
+  "license": "MIT",
+  "icon": "assets/entitylist/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.dalict.elist.EntityListMod"
+    ],
+    "modmenu": [
+      "com.dalict.elist.compat.ModMenuIntegration"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_compat}",
+    "fabric-rendering-v1": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-key-mapping-api-v1": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

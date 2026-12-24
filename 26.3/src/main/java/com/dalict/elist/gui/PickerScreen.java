@@ -2,17 +2,25 @@ package com.dalict.elist.gui;
 
 import com.dalict.elist.config.EntityListConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,65 +29,45 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Two pane picker: enabled entries on the left, disabled entries on the right. Rows are plain
- * text plus one real button, group headers are buttons and can be collapsed on both sides.
+ * Two pane picker: enabled entries on the left, disabled entries on the right. Each pane is a
+ * native selection list with an in-list title, hover highlights, real buttons and scrollbar,
+ * laid out like vanilla language/resource-pack selection screens.
  */
 public abstract class PickerScreen extends Screen {
     public record Entry(String id, String name, String group) {
     }
 
-    private record Row(String group, boolean header, Entry entry, int count) {
-    }
-
-    private static final int TOP = 68;
-    private static final int HEADER_H = 16;
-    private static final int ROW_H = 16;
-    private static final int BOTTOM = 34;
-    private static final int GAP = 12;
-    private static final int SCROLL_W = 6;
+    private static final int LIST_GAP = 8;
+    private static final int LIST_MAX_WIDTH = 200;
+    private static final int TITLE_H = 13;
+    private static final int HEADER_H = 25;
+    private static final int ROW_H = 22;
     private static final int ACTION_W = 46;
-    private static final int ACTION_H = 14;
-    private static final int BULK_W = 58;
+    private static final int ACTION_H = 20;
+    private static final int BULK_W = 64;
+    private static final int BULK_H = 20;
+    private static final int COLLAPSE_SIZE = 20;
     private static final int NAME_COLOR = 0xFFFFFFFF;
     private static final int MUTED_COLOR = 0xFFAAAAAA;
-    private static final int HOVER_COLOR = 0x30FFFFFF;
-    private static final int ENABLED_COLOR = 0xFF55FF55;
-    private static final int DISABLED_COLOR = 0xFFFF5555;
+    private static final int HOVER_COLOR = 0xA0909090;
 
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private final Set<String> selected = new HashSet<>();
     private final Set<String> collapsedEnabled = new HashSet<>();
     private final Set<String> collapsedDisabled = new HashSet<>();
-    private final Map<String, Button> enabledBulk = new HashMap<>();
-    private final Map<String, Button> disabledBulk = new HashMap<>();
-    private final List<Button> enabledActions = new ArrayList<>();
-    private final List<Button> disabledActions = new ArrayList<>();
-    private final List<String> enabledIds = new ArrayList<>();
-    private final List<String> disabledIds = new ArrayList<>();
     private final Map<String, List<Entry>> sortedGroups = new LinkedHashMap<>();
     private final Set<String> knownIds = new HashSet<>();
-
-    private final Scrollbar enabledBar = new Scrollbar();
-    private final Scrollbar disabledBar = new Scrollbar();
 
     private List<Entry> allEntries;
     private boolean loaded;
     private String query = "";
-    private int scrollEnabled;
-    private int scrollDisabled;
-    private int draggingSide = -1;
     private EditBox search;
+    private PickerList enabledList;
+    private PickerList disabledList;
     private int cachedConfigVersion = -1;
     private boolean rowsDirty = true;
     private boolean closing;
-    private double lastClickX;
-    private double lastClickY;
-    private long lastActionAt;
-    private double lastActionX;
-    private double lastActionY;
-    private List<Row> cachedEnabledRows;
-    private List<Row> cachedDisabledRows;
     private long ignoreClicksUntil;
-    private boolean keyboardAction;
 
     protected PickerScreen(Component title) {
         super(title);
@@ -107,6 +95,12 @@ public abstract class PickerScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        if (this.search != null) this.setInitialFocus(this.search);
+        else super.setInitialFocus();
     }
 
     @Override
@@ -138,86 +132,114 @@ public abstract class PickerScreen extends Screen {
             loaded = true;
         }
 
-        search = new EditBox(this.font, this.width / 2 - 120, 30, 240, 18, Component.empty());
+        this.layout.setHeaderHeight((int) (12.0 + this.font.lineHeight + 15.0));
+        LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
+        header.defaultCellSetting().alignHorizontallyCenter();
+        header.addChild(new StringWidget(this.title, this.font));
+
+        search = header.addChild(new EditBox(this.font, 0, 0, 200, 15, Component.empty()));
         search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
             query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-            scrollEnabled = 0;
-            scrollDisabled = 0;
+            if (enabledList != null) enabledList.setScrollAmount(0);
+            if (disabledList != null) disabledList.setScrollAmount(0);
             rowsDirty = true;
         });
-        addRenderableWidget(search);
 
-        enabledBulk.clear();
-        disabledBulk.clear();
-        enabledActions.clear();
-        disabledActions.clear();
-        enabledIds.clear();
-        disabledIds.clear();
+        enabledList = new PickerList(this.minecraft, LIST_MAX_WIDTH, 100, 36);
+        disabledList = new PickerList(this.minecraft, LIST_MAX_WIDTH, 100, 36);
+        this.layout.addToContents(enabledList);
+        this.layout.addToContents(disabledList);
 
-        for (String group : sortedGroups.keySet()) {
-            Button leftBulk = bulkButton(0, group);
-            Button rightBulk = bulkButton(1, group);
+        int gap = 8;
+        int available = Math.max(1, this.width - 20);
+        int buttonWidth = Math.max(1, Math.min(150, (available - gap) / 2));
+        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(gap));
+        footer.addChild(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
+            .width(buttonWidth).build());
+        footer.addChild(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
+            .width(buttonWidth).build());
 
-            leftBulk.visible = false;
-            rightBulk.visible = false;
-            enabledBulk.put(group, leftBulk);
-            disabledBulk.put(group, rightBulk);
-            addRenderableWidget(leftBulk);
-            addRenderableWidget(rightBulk);
-        }
-
-        int panelH = Math.max(0, this.height - TOP - BOTTOM);
-        int pool = Math.max(6, panelH / ROW_H + 2);
-
-        for (int i = 0; i < pool; i++) {
-            Button left = actionButton(0, i);
-            Button right = actionButton(1, i);
-
-            left.visible = false;
-            right.visible = false;
-            enabledActions.add(left);
-            disabledActions.add(right);
-            enabledIds.add(null);
-            disabledIds.add(null);
-            addRenderableWidget(left);
-            addRenderableWidget(right);
-        }
-
-        int buttonY = this.height - 26;
-        int buttonGap = 4;
-        int buttonWidth = Math.max(1, Math.min(100, (this.width - buttonGap) / 2));
-        int buttonX = (this.width - buttonWidth * 2 - buttonGap) / 2;
-
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> this.onClose())
-            .bounds(buttonX, buttonY, buttonWidth, 20)
-            .build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> this.saveAndClose())
-            .bounds(buttonX + buttonWidth + buttonGap, buttonY, buttonWidth, 20)
-            .build());
-
-        rowsDirty = true;
-        cachedEnabledRows = null;
-        cachedDisabledRows = null;
+        this.layout.visitWidgets(widget -> this.addRenderableWidget(widget));
+        this.rowsDirty = true;
+        this.cachedConfigVersion = -1;
+        this.repositionElements();
+        this.rebuildLists();
     }
 
-    private Button actionButton(int side, int index) {
-        return Button.builder(Component.empty(), b -> toggleAt(side, index))
-            .bounds(0, 0, ACTION_W, ACTION_H)
-            .build();
+    @Override
+    protected void repositionElements() {
+        this.layout.arrangeElements();
+        if (enabledList == null || disabledList == null) return;
+
+        int listWidth = this.listWidth();
+        int totalWidth = listWidth * 2 + LIST_GAP;
+        int leftX = (this.width - totalWidth) / 2;
+        int listY = this.layout.getHeaderHeight();
+        int listHeight = this.layout.getContentHeight();
+
+        enabledList.updateSizeAndPosition(listWidth, listHeight, leftX, listY);
+        disabledList.updateSizeAndPosition(listWidth, listHeight, leftX + listWidth + LIST_GAP, listY);
     }
 
-    private Button bulkButton(int side, String group) {
-        return Button.builder(Component.empty(), b -> bulk(side, group))
-            .bounds(0, 0, BULK_W, HEADER_H - 2)
-            .build();
+    private int listWidth() {
+        return Math.min(LIST_MAX_WIDTH, Math.max(80, (this.width - LIST_GAP - 8) / 2));
+    }
+
+    private void rebuildLists() {
+        if (enabledList == null || disabledList == null) return;
+
+        double leftScroll = enabledList.scrollAmount();
+        double rightScroll = disabledList.scrollAmount();
+        enabledList.replaceEntries(buildEntries(0));
+        disabledList.replaceEntries(buildEntries(1));
+        enabledList.setScrollAmount(leftScroll);
+        disabledList.setScrollAmount(rightScroll);
+        if (enabledList.getFocused() != null) enabledList.setFocused(null);
+        if (disabledList.getFocused() != null) disabledList.setFocused(null);
+
+        rowsDirty = false;
+        cachedConfigVersion = EntityListConfig.configVersion();
+    }
+
+    private List<PickerEntry> buildEntries(int side) {
+        boolean enabled = side == 0;
+        Set<String> collapsed = collapsedSet(side);
+        boolean showHeaderButtons = query.isEmpty();
+        Map<String, List<Entry>> groups = new LinkedHashMap<>();
+        int total = 0;
+
+        for (Map.Entry<String, List<Entry>> group : sortedGroups.entrySet()) {
+            List<Entry> list = new ArrayList<>();
+
+            for (Entry entry : group.getValue()) {
+                if (selected.contains(entry.id()) == enabled && matches(entry)) list.add(entry);
+            }
+
+            if (list.isEmpty()) continue;
+            groups.put(group.getKey(), list);
+            total += list.size();
+        }
+
+        List<PickerEntry> entries = new ArrayList<>(total + groups.size() + 1);
+        entries.add(new ListTitleEntry(side, total));
+
+        for (Map.Entry<String, List<Entry>> group : groups.entrySet()) {
+            String groupName = group.getKey();
+            List<Entry> list = group.getValue();
+            boolean isCollapsed = query.isEmpty() && collapsed.contains(groupName);
+            entries.add(new HeaderEntry(side, groupName, list.size(), showHeaderButtons, isCollapsed));
+
+            if (!isCollapsed) {
+                for (Entry entry : list) entries.add(new ItemEntry(side, entry));
+            }
+        }
+
+        return entries;
     }
 
     private void bulk(int side, String group) {
-        long now = System.currentTimeMillis();
-        if (isRepeatClick(now)) return;
-
         boolean enable = side == 1;
 
         for (Entry entry : sortedGroups.getOrDefault(group, List.of())) {
@@ -225,22 +247,7 @@ public abstract class PickerScreen extends Screen {
             else selected.remove(entry.id());
         }
 
-        rememberAction(now);
         rowsDirty = true;
-    }
-
-    private boolean isRepeatClick(long now) {
-        if (keyboardAction) return false;
-
-        return now - lastActionAt < 500
-            && Math.abs(lastClickX - lastActionX) < 8
-            && Math.abs(lastClickY - lastActionY) < 8;
-    }
-
-    private void rememberAction(long now) {
-        lastActionAt = now;
-        lastActionX = lastClickX;
-        lastActionY = lastClickY;
     }
 
     private Component actionText(boolean enabled) {
@@ -271,209 +278,33 @@ public abstract class PickerScreen extends Screen {
         return text.withStyle(enabled ? ChatFormatting.RED : ChatFormatting.GREEN);
     }
 
+    private Set<String> collapsedSet(int side) {
+        return side == 0 ? collapsedEnabled : collapsedDisabled;
+    }
+
     private void toggleCollapsed(int side, String group) {
         if (!query.isEmpty()) return;
 
-        Set<String> set = side == 0 ? collapsedEnabled : collapsedDisabled;
+        Set<String> set = collapsedSet(side);
 
         if (!set.add(group)) set.remove(group);
         rowsDirty = true;
     }
 
-    private void toggleAt(int side, int index) {
-        long now = System.currentTimeMillis();
-        if (isRepeatClick(now)) return;
-
-        List<String> ids = side == 0 ? enabledIds : disabledIds;
-        if (index < 0 || index >= ids.size()) return;
-
-        String id = ids.get(index);
-        if (id == null) return;
-
+    private void toggleEntry(int side, String id) {
         if (selected.contains(id)) selected.remove(id);
         else selected.add(id);
 
-        rememberAction(now);
         rowsDirty = true;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        g.text(this.font, this.title, this.width / 2 - this.font.width(this.title) / 2, 12, 0xFFFFFFFF, true);
-
-        int paneW = (this.width - 3 * GAP) / 2;
-        int leftX = GAP;
-        int rightX = 2 * GAP + paneW;
-
-        renderPane(g, 0, leftX, paneW, mouseX, mouseY);
-        renderPane(g, 1, rightX, paneW, mouseX, mouseY);
+        if (enabledList != null && disabledList != null) {
+            if (rowsDirty || cachedConfigVersion != EntityListConfig.configVersion()) rebuildLists();
+        }
 
         super.extractRenderState(g, mouseX, mouseY, delta);
-    }
-
-    private void renderPane(GuiGraphicsExtractor g, int side, int x, int paneW, int mouseX, int mouseY) {
-        boolean enabled = side == 0;
-        List<Row> rows = rowsFor(enabled);
-        int panelH = Math.max(0, this.height - TOP - BOTTOM);
-        int contentH = contentHeight(rows);
-        int scroll = enabled ? scrollEnabled : scrollDisabled;
-        int maxScroll = Math.max(0, contentH - panelH);
-        scroll = Math.max(0, Math.min(scroll, maxScroll));
-
-        if (enabled) scrollEnabled = scroll;
-        else scrollDisabled = scroll;
-
-        int contentW = paneW - SCROLL_W - 2;
-        int actionX = x + paneW - SCROLL_W - 4 - ACTION_W;
-        int count = countFor(enabled);
-        Component actionLabel = actionText(enabled);
-        Component bulkLabel = bulkText(enabled);
-
-        String title = Component.translatable(
-            enabled ? "entitylist.picker.enabled" : "entitylist.picker.disabled", count).getString();
-        g.text(this.font, title, x, 54, enabled ? ENABLED_COLOR : DISABLED_COLOR, true);
-
-        Map<String, Button> bulks = enabled ? enabledBulk : disabledBulk;
-        List<Button> actions = enabled ? enabledActions : disabledActions;
-        List<String> ids = enabled ? enabledIds : disabledIds;
-        Set<String> collapsed = enabled ? collapsedEnabled : collapsedDisabled;
-
-        for (Button button : bulks.values()) button.visible = false;
-        for (Button button : actions) button.visible = false;
-
-        int y = TOP - scroll;
-        int actionIndex = 0;
-
-        g.enableScissor(x, TOP, x + paneW, TOP + panelH);
-
-        for (Row row : rows) {
-            int rowH = row.header() ? HEADER_H : ROW_H;
-            boolean visible = y + rowH > TOP && y < TOP + panelH;
-            boolean fullyVisible = y >= TOP && y + rowH <= TOP + panelH;
-
-            if (row.header()) {
-                if (visible) {
-                    int headerW = query.isEmpty() ? Math.max(1, contentW - BULK_W - 2) : contentW;
-                    boolean hovered = query.isEmpty()
-                        && mouseX >= x && mouseX < x + headerW && mouseY >= y && mouseY < y + rowH;
-
-                    if (hovered) g.fill(x, y, x + contentW, y + rowH, HOVER_COLOR);
-
-                    boolean isCollapsed = query.isEmpty() && collapsed.contains(row.group());
-                    String label = Component.translatable("entitylist.group." + row.group()).getString();
-                    int labelX = x + 16;
-
-                    drawCollapseSymbol(g, this.font, isCollapsed, x + 2, y + 4, hovered);
-                    g.text(this.font, label, labelX, y + 4, categoryColor(row.group()), true);
-                    g.text(this.font, " (" + row.count() + ")", labelX + this.font.width(label), y + 4, MUTED_COLOR, true);
-
-                    Button bulk = bulks.get(row.group());
-
-                    if (bulk != null) {
-                        bulk.visible = query.isEmpty() && fullyVisible;
-
-                        if (bulk.visible) {
-                            bulk.setX(x + contentW - BULK_W);
-                            bulk.setY(y + 1);
-                            bulk.setWidth(BULK_W);
-                            bulk.setMessage(bulkLabel);
-                        }
-                    }
-                }
-            } else if (visible) {
-                if (fullyVisible && actionIndex < actions.size()) {
-                    Button action = actions.get(actionIndex);
-                    action.visible = true;
-                    action.setX(actionX);
-                    action.setY(y + 1);
-                    action.setWidth(ACTION_W);
-                    action.setMessage(actionLabel);
-
-                    ids.set(actionIndex, row.entry().id());
-                    actionIndex++;
-                }
-
-                String name = row.entry().name();
-                int nameX = x + 8;
-                int maxWidth = actionX - nameX - 6;
-
-                if (this.font.width(name) > maxWidth) {
-                    name = this.font.plainSubstrByWidth(name, Math.max(0, maxWidth - this.font.width("..."))) + "...";
-                }
-
-                g.text(this.font, name, nameX, y + 4, NAME_COLOR, true);
-            }
-
-            y += rowH;
-        }
-
-        g.disableScissor();
-
-        while (actionIndex < ids.size()) {
-            ids.set(actionIndex, null);
-            actionIndex++;
-        }
-
-        Scrollbar bar = enabled ? enabledBar : disabledBar;
-        bar.geometry(x + paneW - SCROLL_W, TOP, panelH);
-        bar.state(scroll, maxScroll);
-        bar.render(g, mouseX, mouseY);
-    }
-
-    private List<Row> rowsFor(boolean enabled) {
-        EntityListConfig cfg = EntityListConfig.get();
-
-        if (!cfg.tickCache) return buildRows(enabled);
-
-        // The picker entry list is static; only selection/search/config changes rebuild it.
-        if (rowsDirty || cachedEnabledRows == null || cachedDisabledRows == null
-            || cachedConfigVersion != EntityListConfig.configVersion()) {
-            cachedEnabledRows = buildRows(true);
-            cachedDisabledRows = buildRows(false);
-            cachedConfigVersion = EntityListConfig.configVersion();
-            rowsDirty = false;
-        }
-
-        return enabled ? cachedEnabledRows : cachedDisabledRows;
-    }
-
-    private List<Row> buildRows(boolean enabled) {
-        List<Row> rows = new ArrayList<>();
-
-        for (Map.Entry<String, List<Entry>> group : sortedGroups.entrySet()) {
-            List<Entry> list = new ArrayList<>();
-
-            for (Entry entry : group.getValue()) {
-                if (selected.contains(entry.id()) == enabled && matches(entry)) list.add(entry);
-            }
-
-            if (list.isEmpty()) continue;
-
-            rows.add(new Row(group.getKey(), true, null, list.size()));
-
-            Set<String> collapsed = enabled ? collapsedEnabled : collapsedDisabled;
-            if (!collapsed.contains(group.getKey()) || !query.isEmpty()) {
-                for (Entry entry : list) rows.add(new Row(group.getKey(), false, entry, 0));
-            }
-        }
-
-        return rows;
-    }
-
-    private static int contentHeight(List<Row> rows) {
-        int height = 0;
-        for (Row row : rows) height += row.header() ? HEADER_H : ROW_H;
-
-        return height;
-    }
-
-    private int countFor(boolean enabled) {
-        int count = 0;
-        for (Entry entry : allEntries) {
-            if (selected.contains(entry.id()) == enabled && matches(entry)) count++;
-        }
-
-        return count;
     }
 
     private boolean matches(Entry entry) {
@@ -481,11 +312,6 @@ public abstract class PickerScreen extends Screen {
 
         return entry.name().toLowerCase(Locale.ROOT).contains(query)
             || entry.id().toLowerCase(Locale.ROOT).contains(query);
-    }
-
-    private static void drawCollapseSymbol(GuiGraphicsExtractor g, Font font, boolean collapsed,
-                                           int x, int y, boolean hovered) {
-        g.text(font, collapsed ? "+" : "-", x, y, hovered ? 0xFFFFFF55 : 0xFFFFFFFF, true);
     }
 
     private static int categoryColor(String group) {
@@ -499,34 +325,14 @@ public abstract class PickerScreen extends Screen {
         };
     }
 
-    /** Returns the group whose flat header row is under the mouse, or null. */
-    private String headerAt(int side, double mouseX, double mouseY) {
-        if (!query.isEmpty()) return null;
+    private static String fitText(Font font, String text, int maxWidth) {
+        if (maxWidth <= 0) return "";
+        if (font.width(text) <= maxWidth) return text;
 
-        int paneW = (this.width - 3 * GAP) / 2;
-        int x = side == 0 ? GAP : 2 * GAP + paneW;
-        int contentW = paneW - SCROLL_W - 2;
-        int headerW = Math.max(1, contentW - BULK_W - 2);
+        int ellipsis = font.width("...");
+        if (maxWidth <= ellipsis) return font.plainSubstrByWidth(text, maxWidth);
 
-        if (mouseX < x || mouseX >= x + headerW || mouseY < TOP || mouseY >= this.height - BOTTOM) return null;
-
-        List<Row> rows = rowsFor(side == 0);
-        int panelH = Math.max(0, this.height - TOP - BOTTOM);
-        int maxScroll = Math.max(0, contentHeight(rows) - panelH);
-        int scroll = side == 0 ? scrollEnabled : scrollDisabled;
-        scroll = Math.max(0, Math.min(scroll, maxScroll));
-        if (side == 0) scrollEnabled = scroll;
-        else scrollDisabled = scroll;
-        int y = TOP - scroll;
-
-        for (Row row : rows) {
-            int rowH = row.header() ? HEADER_H : ROW_H;
-
-            if (row.header() && mouseY >= y && mouseY < y + rowH) return row.group();
-            y += rowH;
-        }
-
-        return null;
+        return font.plainSubstrByWidth(text, maxWidth - ellipsis) + "...";
     }
 
     private boolean allSelected() {
@@ -537,98 +343,212 @@ public abstract class PickerScreen extends Screen {
         return true;
     }
 
-    @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        keyboardAction = true;
-        return super.keyPressed(event);
+    private final class PickerList extends ContainerObjectSelectionList<PickerEntry> {
+        PickerList(Minecraft minecraft, int width, int height, int y) {
+            super(minecraft, width, height, y, ROW_H);
+            this.centerListVertically = false;
+        }
+
+        @Override
+        public int getRowWidth() {
+            return Math.max(80, this.width - 12);
+        }
+
+        @Override
+        protected int scrollBarX() {
+            return this.getRight() - 6;
+        }
+
+        boolean scrollbarAt(double x, double y) {
+            return this.isOverScrollbar(x, y);
+        }
+    }
+
+    private static abstract class PickerEntry extends ContainerObjectSelectionList.Entry<PickerEntry> {
+    }
+
+    private final class ListTitleEntry extends PickerEntry {
+        private final Component text;
+
+        ListTitleEntry(int side, int count) {
+            this.text = Component.translatable(
+                    side == 0 ? "entitylist.picker.enabled" : "entitylist.picker.disabled", count)
+                .withStyle(ChatFormatting.UNDERLINE, ChatFormatting.BOLD);
+        }
+
+        @Override
+        public int getHeight() {
+            return TITLE_H;
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            graphics.centeredText(font, this.text, this.getX() + this.getWidth() / 2, this.getContentY(), 0xFFFFFFFF);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    private final class HeaderEntry extends PickerEntry {
+        private final int side;
+        private final String group;
+        private final int count;
+        private final boolean showHeaderButtons;
+        private final Button collapse;
+        private final Button bulk;
+        private final List<AbstractWidget> widgets;
+
+        HeaderEntry(int side, String group, int count, boolean showHeaderButtons, boolean collapsed) {
+            this.side = side;
+            this.group = group;
+            this.count = count;
+            this.showHeaderButtons = showHeaderButtons;
+            this.collapse = Button.builder(Component.literal(collapsed ? "+" : "-"), button -> {
+                toggleCollapsed(this.side, this.group);
+                button.setMessage(Component.literal(collapsedSet(this.side).contains(this.group) ? "+" : "-"));
+            }).bounds(0, 0, COLLAPSE_SIZE, COLLAPSE_SIZE).build();
+            this.collapse.visible = showHeaderButtons;
+            this.bulk = Button.builder(bulkText(side == 0), button -> bulk(this.side, this.group))
+                .bounds(0, 0, BULK_W, BULK_H).build();
+            this.bulk.visible = showHeaderButtons;
+            this.widgets = List.of(this.collapse, this.bulk);
+        }
+
+        @Override
+        public int getHeight() {
+            return HEADER_H;
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            if (isHovering || this.isFocused()) {
+                graphics.fill(this.getX() + 1, this.getY() + 1,
+                    this.getX() + this.getWidth() - 1, this.getY() + this.getHeight() - 1, HOVER_COLOR);
+            }
+
+            int contentX = this.getContentX();
+            int contentY = this.getContentY();
+
+            this.collapse.setPosition(contentX, contentY);
+            this.collapse.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+            this.bulk.setPosition(this.getContentRight() - BULK_W, contentY);
+            this.bulk.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+            int labelX = contentX + (this.showHeaderButtons ? COLLAPSE_SIZE + 4 : 2);
+            int labelY = contentY + 6;
+            int rightLimit = this.showHeaderButtons ? this.bulk.getX() - 4 : this.getContentRight();
+            int maxWidth = Math.max(0, rightLimit - labelX);
+            String label = Component.translatable("entitylist.group." + this.group).getString();
+            String countText = " (" + this.count + ")";
+
+            if (font.width(label + countText) > maxWidth) {
+                graphics.text(font, fitText(font, label + countText, maxWidth),
+                    labelX, labelY, categoryColor(this.group), true);
+            } else {
+                graphics.text(font, label, labelX, labelY, categoryColor(this.group), true);
+                graphics.text(font, countText, labelX + font.width(label), labelY, MUTED_COLOR, true);
+            }
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return this.widgets;
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return this.widgets;
+        }
+    }
+
+    private final class ItemEntry extends PickerEntry {
+        private final int side;
+        private final Entry entry;
+        private Button action;
+
+        ItemEntry(int side, Entry entry) {
+            this.side = side;
+            this.entry = entry;
+        }
+
+        private Button action() {
+            if (this.action == null) {
+                this.action = Button.builder(actionText(this.side == 0),
+                        button -> toggleEntry(this.side, this.entry.id()))
+                    .bounds(0, 0, ACTION_W, ACTION_H).build();
+            }
+            return this.action;
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            if (isHovering || this.isFocused()) {
+                graphics.fill(this.getX() + 1, this.getY() + 1,
+                    this.getX() + this.getWidth() - 1, this.getY() + this.getHeight() - 1, HOVER_COLOR);
+            }
+
+            int actionX = this.getContentRight() - ACTION_W;
+            int contentY = this.getContentY();
+
+            Button button = this.action();
+            button.setPosition(actionX, contentY);
+            button.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+            int nameX = this.getContentX() + 2;
+            int maxWidth = Math.max(0, actionX - 4 - nameX);
+            String name = fitText(font, this.entry.name(), maxWidth);
+            graphics.text(font, name, nameX, contentY + 6, NAME_COLOR, true);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return this.action == null ? List.of() : List.of(this.action);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return this.action == null ? List.of() : List.of(this.action);
+        }
     }
 
     @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
-        keyboardAction = false;
-
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (System.currentTimeMillis() < ignoreClicksUntil) return true;
 
-        // SDL button ids: 1 = left, 2 = middle, 3 = right
-        if (click.button() == 1) {
-            lastClickX = click.x();
-            lastClickY = click.y();
-            if (enabledBar.contains(click.x(), click.y())) {
-                this.clearFocus();
-                enabledBar.beginDrag(click.y());
-                scrollEnabled = enabledBar.scrollForMouse(click.y());
-                draggingSide = 0;
-                return true;
-            }
-
-            if (disabledBar.contains(click.x(), click.y())) {
-                this.clearFocus();
-                disabledBar.beginDrag(click.y());
-                scrollDisabled = disabledBar.scrollForMouse(click.y());
-                draggingSide = 1;
-                return true;
-            }
-
-            // a click anywhere else cancels a stale drag from a missed release
-            draggingSide = -1;
-
-            String leftGroup = headerAt(0, click.x(), click.y());
-
-            if (leftGroup != null) {
-                this.clearFocus();
-                toggleCollapsed(0, leftGroup);
-                return true;
-            }
-
-            String rightGroup = headerAt(1, click.x(), click.y());
-
-            if (rightGroup != null) {
-                this.clearFocus();
-                toggleCollapsed(1, rightGroup);
-                return true;
+        boolean searchWasFocused = search != null && search.isFocused();
+        PickerList clickedList = null;
+        boolean scrollbarClick = false;
+        if (searchWasFocused) {
+            for (PickerList list : new PickerList[]{this.enabledList, this.disabledList}) {
+                if (list == null || !list.visible) continue;
+                if (click.x() >= list.getX() && click.x() < list.getRight()
+                    && click.y() >= list.getY() && click.y() < list.getBottom()) {
+                    clickedList = list;
+                    scrollbarClick = list.scrollbarAt(click.x(), click.y());
+                    break;
+                }
             }
         }
 
-        return super.mouseClicked(click, doubled);
-    }
+        boolean handled = super.mouseClicked(click, doubled);
 
-    @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent click, double offsetX, double offsetY) {
-        if (draggingSide == 0) {
-            scrollEnabled = enabledBar.scrollForMouse(click.y());
-            return true;
+        // Clicking plain row text should not steal focus from the search box; row buttons and
+        // the scrollbar are real controls and keep the normal focus behavior.
+        if (searchWasFocused && clickedList != null && !scrollbarClick && clickedList.getFocused() == null) {
+            this.setDragging(false);
+            this.setFocused(search);
         }
 
-        if (draggingSide == 1) {
-            scrollDisabled = disabledBar.scrollForMouse(click.y());
-            return true;
-        }
-
-        return super.mouseDragged(click, offsetX, offsetY);
-    }
-
-    @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent click) {
-        if (draggingSide >= 0 && click.button() == 1) {
-            draggingSide = -1;
-            return true;
-        }
-
-        return super.mouseReleased(click);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (mouseY >= TOP && mouseY < this.height - BOTTOM) {
-            int delta = (int) (vertical * ROW_H * 3);
-
-            if (mouseX < this.width / 2.0) scrollEnabled -= delta;
-            else scrollDisabled -= delta;
-
-            return true;
-        }
-
-        return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+        return handled;
     }
 
     private void saveAndClose() {

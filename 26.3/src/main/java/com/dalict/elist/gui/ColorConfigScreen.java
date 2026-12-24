@@ -1,79 +1,104 @@
 package com.dalict.elist.gui;
 
 import com.dalict.elist.config.EntityListConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * All colour fields, on the same vanilla options layout as the main page.
+ * All colour fields, using the same Ok Zoomer-style list layout as the main settings page.
  */
-public class ColorConfigScreen extends OptionsSubScreen {
+public class ColorConfigScreen extends Screen {
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private final Screen parent;
+    private SettingsList list;
+
     public ColorConfigScreen(Screen parent) {
-        super(parent, Minecraft.getInstance().options, Component.translatable("entitylist.screen.colors"));
+        super(Component.translatable("entitylist.screen.colors"));
+        this.parent = parent;
     }
 
     @Override
-    protected void addOptions() {
+    protected void init() {
+        SettingsList settings = new SettingsList(this.minecraft, this.width, this.height - 64, 32, this);
+        this.list = settings;
+        this.addOptions();
+
+        this.addRenderableWidget(settings);
+        this.layout.addTitleHeader(this.title, this.font);
+        this.layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).width(200).build());
+        this.layout.visitWidgets(widget -> this.addRenderableWidget(widget));
+        this.repositionElements();
+    }
+
+    @Override
+    protected void repositionElements() {
+        this.layout.arrangeElements();
+        if (this.list != null) this.list.updateSize(this.width, this.layout);
+    }
+
+    private void addHeader(String key) {
+        this.list.addCategory(Component.translatable(key));
+    }
+
+    private void addOptions() {
         EntityListConfig cfg = EntityListConfig.get();
 
-        list.addHeader(Component.translatable("entitylist.setting.color.player"));
-        list.addBig(colorBox(() -> cfg.playerColor, value -> cfg.playerColor = value, "FFFFFF"));
+        addHeader("entitylist.setting.color.player");
+        this.list.addFull(colorBox(() -> cfg.playerColor, value -> cfg.playerColor = value, "FFFFFF"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.friendly"));
-        list.addBig(colorBox(() -> cfg.friendlyColor, value -> cfg.friendlyColor = value, "55FF55"));
+        addHeader("entitylist.setting.color.friendly");
+        this.list.addFull(colorBox(() -> cfg.friendlyColor, value -> cfg.friendlyColor = value, "55FF55"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.hostile"));
-        list.addBig(colorBox(() -> cfg.hostileColor, value -> cfg.hostileColor = value, "FF5555"));
+        addHeader("entitylist.setting.color.hostile");
+        this.list.addFull(colorBox(() -> cfg.hostileColor, value -> cfg.hostileColor = value, "FF5555"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.other"));
-        list.addBig(colorBox(() -> cfg.otherColor, value -> cfg.otherColor = value, "AA55FF"));
+        addHeader("entitylist.setting.color.other");
+        this.list.addFull(colorBox(() -> cfg.otherColor, value -> cfg.otherColor = value, "AA55FF"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.drops"));
-        list.addBig(colorBox(() -> cfg.dropsColor, value -> cfg.dropsColor = value, "FFFF55"));
+        addHeader("entitylist.setting.color.drops");
+        this.list.addFull(colorBox(() -> cfg.dropsColor, value -> cfg.dropsColor = value, "FFFF55"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.count"));
-        list.addBig(colorBox(() -> cfg.countColor, value -> cfg.countColor = value, "FFFFFF"));
+        addHeader("entitylist.setting.color.count");
+        this.list.addFull(colorBox(() -> cfg.countColor, value -> cfg.countColor = value, "FFFFFF"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.bracket"));
-        list.addBig(colorBox(() -> cfg.bracketColor, value -> cfg.bracketColor = value, "FFFFFF"));
+        addHeader("entitylist.setting.color.healthHigh");
+        this.list.addFull(colorBox(() -> cfg.healthHighColor, value -> cfg.healthHighColor = value, "55FF55"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.healthHigh"));
-        list.addBig(colorBox(() -> cfg.healthHighColor, value -> cfg.healthHighColor = value, "55FF55"));
+        addHeader("entitylist.setting.color.healthMedium");
+        this.list.addFull(colorBox(() -> cfg.healthMediumColor, value -> cfg.healthMediumColor = value, "FFAA00"));
 
-        list.addHeader(Component.translatable("entitylist.setting.color.healthMedium"));
-        list.addBig(colorBox(() -> cfg.healthMediumColor, value -> cfg.healthMediumColor = value, "FFAA00"));
-
-        list.addHeader(Component.translatable("entitylist.setting.color.healthLow"));
-        list.addBig(colorBox(() -> cfg.healthLowColor, value -> cfg.healthLowColor = value, "FF5555"));
+        addHeader("entitylist.setting.color.healthLow");
+        this.list.addFull(colorBox(() -> cfg.healthLowColor, value -> cfg.healthLowColor = value, "FF5555"));
 
         EditBox distanceBox = colorBox(() -> cfg.distanceColor, value -> cfg.distanceColor = value, "AAAAAA");
         Button distanceMode = distanceModeButton(cfg, () -> distanceBox.setEditable(!cfg.distanceDynamicColor));
         distanceBox.setEditable(!cfg.distanceDynamicColor);
 
-        list.addHeader(Component.translatable("entitylist.setting.distanceMode"));
-        list.addBig(distanceMode);
+        addHeader("entitylist.setting.distanceMode");
+        this.list.addFull(distanceMode);
 
-        list.addHeader(Component.translatable("entitylist.setting.color.distance"));
-        list.addBig(distanceBox);
+        addHeader("entitylist.setting.color.distance");
+        this.list.addFull(distanceBox);
 
-        list.addHeader(Component.translatable("entitylist.setting.color.hiddenHint"));
-        list.addBig(colorBox(() -> cfg.hiddenHintColor, value -> cfg.hiddenHintColor = value, "AAAAAA"));
+        addHeader("entitylist.setting.color.hiddenHint");
+        this.list.addFull(colorBox(() -> cfg.hiddenHintColor, value -> cfg.hiddenHintColor = value, "AAAAAA"));
 
-        list.addBig(Button.builder(Component.translatable("entitylist.setting.resetColors"), b -> {
+        this.list.addFull(Button.builder(Component.translatable("entitylist.setting.resetColors"), b -> {
             cfg.playerColor = "FFFFFF";
             cfg.friendlyColor = "55FF55";
             cfg.hostileColor = "FF5555";
             cfg.otherColor = "AA55FF";
             cfg.dropsColor = "FFFF55";
             cfg.countColor = "FFFFFF";
-            cfg.bracketColor = "FFFFFF";
             cfg.healthHighColor = "55FF55";
             cfg.healthMediumColor = "FFAA00";
             cfg.healthLowColor = "FF5555";
@@ -81,18 +106,16 @@ public class ColorConfigScreen extends OptionsSubScreen {
             cfg.hiddenHintColor = "AAAAAA";
             cfg.distanceDynamicColor = true;
 
-            this.minecraft.gui.setScreen(new ColorConfigScreen(this.lastScreen));
+            this.minecraft.gui.setScreen(new ColorConfigScreen(this.parent));
         }).tooltip(Tooltip.create(Component.translatable("entitylist.setting.resetColors.tooltip"))).build());
     }
 
     private Button distanceModeButton(EntityListConfig cfg, Runnable onToggle) {
-        Button button = Button.builder(distanceModeText(cfg), b -> {
+        return Button.builder(distanceModeText(cfg), b -> {
             cfg.distanceDynamicColor = !cfg.distanceDynamicColor;
             onToggle.run();
             b.setMessage(distanceModeText(cfg));
         }).tooltip(Tooltip.create(Component.translatable("entitylist.setting.distanceMode.tooltip"))).build();
-
-        return button;
     }
 
     private static Component distanceModeText(EntityListConfig cfg) {
@@ -101,7 +124,7 @@ public class ColorConfigScreen extends OptionsSubScreen {
             : "entitylist.distanceMode.flat");
     }
 
-    private EditBox colorBox(java.util.function.Supplier<String> get, java.util.function.Consumer<String> set, String defaultHex) {
+    private EditBox colorBox(Supplier<String> get, Consumer<String> set, String defaultHex) {
         ValidatedEditBox box = new ValidatedEditBox(this.font, 310, 20, Component.empty(),
             text -> text.isEmpty() || text.matches("#?[0-9a-fA-F]{0,8}"));
         box.setMaxLength(9);
@@ -130,6 +153,11 @@ public class ColorConfigScreen extends OptionsSubScreen {
         });
 
         return box;
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     @Override
