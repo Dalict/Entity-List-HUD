@@ -6,6 +6,7 @@ import com.dalict.elist.data.EntityCollector;
 import com.dalict.elist.util.DistanceFormat;
 import com.dalict.elist.util.HealthFormat;
 import com.dalict.elist.util.PlayerSpec;
+import com.dalict.elist.util.SearchQuery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -44,7 +45,7 @@ import java.util.Set;
  */
 public class FullListScreen extends Screen {
     private static final String[] CATEGORIES = {"players", "drops", "hostile", "friendly", "other"};
-    private static final int LIST_TOP = 68;
+    private static final int LIST_TOP = 34;
     private static final int LIST_BOTTOM_MARGIN = 54;
     private static final int ITEM_HEIGHT = 14;
     private static final int GRID_MARGIN = 12;
@@ -82,9 +83,18 @@ public class FullListScreen extends Screen {
     private record Seg(String text, int color) {
     }
 
-    private record Row(String group, boolean header, List<Seg> segs, String id, boolean departed) {
+    private record Info(String name, String id, String group, int count,
+                        double x, double y, double z, boolean hasPosition, double distance,
+                        boolean hasHealth, String healthText) {
+    }
+
+    private record Row(String group, boolean header, List<Seg> segs, String id, boolean departed, Info info) {
         Row(String group, boolean header, List<Seg> segs, String id) {
-            this(group, header, segs, id, false);
+            this(group, header, segs, id, false, null);
+        }
+
+        Row(String group, boolean header, List<Seg> segs, String id, boolean departed) {
+            this(group, header, segs, id, departed, null);
         }
     }
 
@@ -120,12 +130,16 @@ public class FullListScreen extends Screen {
         }
 
         String selectionId() {
-            if (kind != RowKind.DROP) return id;
+            if (kind == RowKind.PLAYER) return id;
             int sep = id.indexOf('|');
             return sep >= 0 ? id.substring(0, sep) : id;
         }
 
         Row playerRow(PlayerSpec spec, EntityListConfig cfg, boolean departed) {
+            return playerRow(spec, cfg, departed, this.snapshot == null ? null : this.snapshot.info());
+        }
+
+        Row playerRow(PlayerSpec spec, EntityListConfig cfg, boolean departed, Info info) {
             List<Seg> segs = new ArrayList<>(3);
             String displayName = playerNameText != null ? playerNameText : name;
             segs.add(new Seg(displayName, cfg.color(cfg.playerColor, 0xFFFFFFFF)));
@@ -145,7 +159,7 @@ public class FullListScreen extends Screen {
                 segs.add(new Seg(" " + DistanceFormat.text(playerDistance), distanceColor));
             }
 
-            return new Row(group, false, segs, id, departed);
+            return new Row(group, false, segs, id, departed, info);
         }
     }
 
@@ -156,6 +170,7 @@ public class FullListScreen extends Screen {
     private static Level lastFreezeLevel;
 
     private String query = "";
+    private SearchQuery queryExpr = SearchQuery.parse("");
     private final Map<String, HudList> lists = new LinkedHashMap<>();
     private final Map<String, List<Row>> syncedGroups = new HashMap<>();
     private List<Pane> panes = List.of();
@@ -164,6 +179,10 @@ public class FullListScreen extends Screen {
     private Button freezeScreenButton;
     private Button freezeListButton;
     private FreezeMode shownFreezeMode = FreezeMode.NONE;
+    private String hoverRowId;
+    private String copiedRowId;
+    private long copiedUntil;
+    private boolean hoverSeenThisFrame;
     private long cachedTick = Long.MIN_VALUE;
     private int cachedConfigVersion = -1;
     private FreezeMode cachedFreezeMode;
@@ -200,11 +219,17 @@ public class FullListScreen extends Screen {
         syncedGroups.clear();
         panes = List.of();
 
-        search = new EditBox(this.font, this.width / 2 - 100, 44, 200, 18, Component.empty());
+        int settingsX = this.width - 92;
+        int searchRightLimit = settingsX - 6;
+        int searchWidth = Math.min(200, Math.max(80, searchRightLimit - 10));
+        int searchX = (this.width - searchWidth) / 2;
+        if (searchX + searchWidth > searchRightLimit) searchX = Math.max(10, searchRightLimit - searchWidth);
+        search = new EditBox(this.font, searchX, 10, searchWidth, 18, Component.empty());
         search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
-            query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+            query = text == null ? "" : text.trim();
+            queryExpr = SearchQuery.parse(query);
             for (HudList list : lists.values()) list.setScrollAmount(0);
             rowsDirty = true;
         });
@@ -212,7 +237,7 @@ public class FullListScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.translatable("entitylist.list.settings"), b ->
             this.minecraft.setScreen(new MainConfigScreen(this)))
-            .bounds(this.width - 92, 10, 82, 16)
+            .bounds(settingsX, 10, 82, 16)
             .tooltip(Tooltip.create(Component.translatable("entitylist.list.settings.tooltip")))
             .build());
 
@@ -289,12 +314,15 @@ public class FullListScreen extends Screen {
             freezeMode = FreezeMode.NONE;
 
             String savedQuery = query;
+            SearchQuery savedExpr = queryExpr;
             query = "";
+            queryExpr = SearchQuery.parse("");
             Build raw;
             try {
                 raw = buildRows(this.minecraft, this.font);
             } finally {
                 query = savedQuery;
+                queryExpr = savedExpr;
             }
 
             freezeMode = mode;
@@ -399,11 +427,13 @@ public class FullListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        this.hoverSeenThisFrame = false;
         Font font = this.font;
 
         if ("OFF".equals(EntityListConfig.get().master)) {
             renderDisabled(g, font);
             super.render(g, mouseX, mouseY, delta);
+            this.clearHoverCopyIfUnseen();
             return;
         }
 
@@ -418,23 +448,10 @@ public class FullListScreen extends Screen {
         Build build = rows();
         syncEntries(build);
 
-        // The total describes all nearby entries; while searching, group counts already show
-        // matches, so showing a filtered total under that wording would be misleading.
-        if (query.isEmpty()) {
-            int total = 0;
-            for (int count : build.counts().values()) total += count;
-
-            String totalText = Component.translatable("entitylist.list.total", total).getString();
-            drawTotal(g, font, totalText);
-        }
-
-        String closeKey = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
-        String closeText = Component.translatable("entitylist.list.close", closeKey).getString();
-        g.drawString(font, closeText, this.width / 2 - font.width(closeText) / 2, 30, HINT_COLOR, true);
-
         drawFreezeBanner(g, font);
 
         super.render(g, mouseX, mouseY, delta);
+        this.clearHoverCopyIfUnseen();
     }
 
     private void syncEntries(Build build) {
@@ -463,8 +480,8 @@ public class FullListScreen extends Screen {
 
             List<HudEntry> entries = new ArrayList<>(rows.size() + 1);
             if (!rows.isEmpty()) {
-                entries.add(new HeaderEntry(group, rows.size()));
-                for (Row row : rows) entries.add(new ItemEntry(row));
+                entries.add(new HeaderEntry(list, group, rows.size()));
+                for (Row row : rows) entries.add(new ItemEntry(list, row));
             }
 
             double scroll = list.scrollAmount();
@@ -592,21 +609,60 @@ public class FullListScreen extends Screen {
         g.drawString(font, text, this.width / 2 - font.width(text) / 2, this.height - 43, FREEZE_COLOR, true);
     }
 
-    private void drawTotal(GuiGraphics g, Font font, String text) {
-        int maxWidth = Math.max(80, this.width - 120);
+    private void copyNearestPosition(Row row) {
+        Info info = row == null ? null : row.info();
+        if (info == null || !info.hasPosition()) return;
 
-        if (font.width(text) > maxWidth) {
-            text = font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("..."))) + "...";
+        String coords = formatCoord(info.x()) + ", " + formatCoord(info.y()) + ", " + formatCoord(info.z());
+        this.minecraft.keyboardHandler.setClipboard(coords);
+        this.hoverRowId = row.id();
+        this.copiedRowId = row.id();
+        this.copiedUntil = System.currentTimeMillis() + 3000L;
+        this.hoverSeenThisFrame = true;
+    }
+
+    private boolean markHover(Row row) {
+        this.hoverSeenThisFrame = true;
+        String id = row.id();
+
+        if (!id.equals(this.hoverRowId)) {
+            this.hoverRowId = id;
+            this.copiedRowId = null;
+            this.copiedUntil = 0;
         }
 
-        int textWidth = font.width(text);
-        int x = (this.width - textWidth) / 2;
-        int rightLimit = this.width - 100;
+        return id.equals(this.copiedRowId) && System.currentTimeMillis() < this.copiedUntil;
+    }
 
-        if (x + textWidth > rightLimit) x = rightLimit - textWidth;
-        if (x < 20) x = 20;
+    private void clearHoverCopyIfUnseen() {
+        if (this.hoverSeenThisFrame) return;
 
-        g.drawString(font, text, x, 16, 0xFFFFFFFF, true);
+        this.hoverRowId = null;
+        this.copiedRowId = null;
+        this.copiedUntil = 0;
+    }
+
+    private void showInfoTooltip(GuiGraphics g, Row row, int mouseX, int mouseY) {
+        if (row == null || row.info() == null || !row.info().hasPosition()) return;
+
+        boolean copied = this.markHover(row);
+        g.setComponentTooltipForNextFrame(this.font, infoTooltipLines(row.info(), copied), mouseX, mouseY);
+    }
+
+    private static List<Component> infoTooltipLines(Info info, boolean copied) {
+        List<Component> lines = new ArrayList<>();
+        if (info != null && info.hasPosition()) {
+            lines.add(Component.translatable("entitylist.tooltip.nearest",
+                formatCoord(info.x()), formatCoord(info.y()), formatCoord(info.z())));
+            net.minecraft.network.chat.MutableComponent action = Component.translatable(copied
+                ? "entitylist.list.copied" : "entitylist.tooltip.copyCoords");
+            lines.add(action.withStyle(copied ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        }
+        return lines;
+    }
+
+    private static String formatCoord(double value) {
+        return String.valueOf(Math.round(value));
     }
 
     private void renderDisabled(GuiGraphics g, Font font) {
@@ -624,9 +680,6 @@ public class FullListScreen extends Screen {
         String hint = Component.translatable("entitylist.master.disabledHint").getString();
         g.drawString(font, hint, this.width / 2 - font.width(hint) / 2, this.height / 2 + 4, HINT_COLOR, true);
 
-        String closeKey = EntityListMod.OPEN_LIST.getTranslatedKeyMessage().getString();
-        String closeText = Component.translatable("entitylist.list.close", closeKey).getString();
-        g.drawString(font, closeText, this.width / 2 - font.width(closeText) / 2, this.height - 24, HINT_COLOR, true);
     }
 
     private final class HudList extends ContainerObjectSelectionList<HudEntry> {
@@ -657,12 +710,18 @@ public class FullListScreen extends Screen {
     }
 
     private abstract class HudEntry extends ContainerObjectSelectionList.Entry<HudEntry> {
+        final HudList owner;
+
+        HudEntry(HudList owner) {
+            this.owner = owner;
+        }
     }
 
     private final class HeaderEntry extends HudEntry {
         private final Component text;
 
-        HeaderEntry(String group, int count) {
+        HeaderEntry(HudList owner, String group, int count) {
+            super(owner);
             this.text = Component.translatable("entitylist.group." + group)
                 .append(" (" + count + ")")
                 .withStyle(ChatFormatting.UNDERLINE, ChatFormatting.BOLD);
@@ -671,8 +730,8 @@ public class FullListScreen extends Screen {
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
                            int mouseX, int mouseY, boolean isHovering, float partialTick) {
-            graphics.drawString(font, this.text,
-                left + width / 2 - font.width(this.text) / 2, top + 2, 0xFFFFFFFF, true);
+            graphics.drawCenteredString(font, this.text,
+                left + width / 2, top + 2, 0xFFFFFFFF);
         }
 
         @Override
@@ -689,15 +748,27 @@ public class FullListScreen extends Screen {
     private final class ItemEntry extends HudEntry {
         private final Row row;
 
-        ItemEntry(Row row) {
+        ItemEntry(HudList owner, Row row) {
+            super(owner);
             this.row = row;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (button == 0 && this.isMouseOver(mouseX, mouseY)
+                && this.row.info() != null && this.row.info().hasPosition()) {
+                FullListScreen.this.copyNearestPosition(this.row);
+                return true;
+            }
+
+            return super.mouseClicked(mouseX, mouseY, button);
         }
 
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
                            int mouseX, int mouseY, boolean isHovering, float partialTick) {
-            drawSegments(graphics, this.row.segs(), this.row.departed(),
-                left + 2, top + 2, width - 4);
+            drawSegments(graphics, this.row.segs(), this.row.departed(), left + 2, top + 2, width - 4);
+            if (isHovering) showInfoTooltip(graphics, this.row, mouseX, mouseY);
         }
 
         @Override
@@ -770,7 +841,7 @@ public class FullListScreen extends Screen {
                 String name = player.getName().getString();
                 String id = player.getUUID().toString();
 
-                if (!matches(name, id)) continue;
+                if (!matches(name, id, "players")) continue;
 
                 List<Seg> segs = new ArrayList<>(3);
                 segs.add(new Seg(name, playerColor));
@@ -786,7 +857,7 @@ public class FullListScreen extends Screen {
                     segs.add(new Seg(" " + DistanceFormat.text(distance), color));
                 }
 
-                playerRows.add(new Row("players", false, segs, id));
+                playerRows.add(new Row("players", false, segs, id, false, playerInfo(mc, player, id)));
             }
             playerRows = applyFrozenOrder("players", playerRows);
             addGroup(visible, all, counts, "players", playerRows);
@@ -802,14 +873,17 @@ public class FullListScreen extends Screen {
 
                     String id = registryId.toString();
                     String name = key.name();
+                    String rowId = id + "|" + name;
 
-                    if (!matches(name, id)) continue;
+                    if (!matches(name, rowId, "drops")) continue;
                     if (!cfg.showDisabled && !selected(cfg.allDrops, cfg.selectedDrops, id)) continue;
 
                     List<Seg> segs = new ArrayList<>(4);
                     segs.add(new Seg(name, dropsColor));
                     addCountSegs(segs, cfg, entry.getValue());
-                    dropRows.add(new Row("drops", false, segs, id + "|" + name));
+                    EntityCollector.Nearest nearest = collector.dropNearest().get(key);
+                    dropRows.add(new Row("drops", false, segs, rowId, false,
+                        nearestInfo(name, rowId, "drops", entry.getValue(), nearest)));
                 }
                 dropRows.sort(rowOrder(font));
                 dropRows = applyFrozenOrder("drops", dropRows);
@@ -822,23 +896,66 @@ public class FullListScreen extends Screen {
                 byCategory.put("friendly", new ArrayList<>());
                 byCategory.put("other", new ArrayList<>());
 
-                for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
-                    EntityType<?> type = entry.getKey();
-                    ResourceLocation registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
-                    if (registryId == null) continue;
+                if (cfg.useCustomEntityNames) {
+                    for (Map.Entry<EntityType<?>, Integer> entry : collector.unnamedEntityCounts().entrySet()) {
+                        EntityType<?> type = entry.getKey();
+                        ResourceLocation registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                        if (registryId == null) continue;
 
-                    String id = registryId.toString();
-                    String name = type.getDescription().getString();
+                        String id = registryId.toString();
+                        String name = type.getDescription().getString();
+                        String group = categoryKey(type);
 
-                    if (!matches(name, id)) continue;
-                    if (!cfg.showDisabled && !selected(cfg.allEntities, cfg.selectedEntities, id)) continue;
+                        if (!matches(name, id, group)) continue;
+                        if (!cfg.showDisabled && !selected(cfg.allEntities, cfg.selectedEntities, id)) continue;
 
-                    String group = categoryKey(type);
+                        List<Seg> segs = new ArrayList<>(4);
+                        segs.add(new Seg(name, categoryColor(type, hostileColor, friendlyColor, otherColor)));
+                        addCountSegs(segs, cfg, entry.getValue());
+                        byCategory.get(group).add(new Row(group, false, segs, id, false,
+                            nearestInfo(name, id, group, entry.getValue(), collector.entityNearest().get(type))));
+                    }
 
-                    List<Seg> segs = new ArrayList<>(4);
-                    segs.add(new Seg(name, categoryColor(type, hostileColor, friendlyColor, otherColor)));
-                    addCountSegs(segs, cfg, entry.getValue());
-                    byCategory.get(group).add(new Row(group, false, segs, id));
+                    for (Map.Entry<EntityCollector.NamedEntityKey, Integer> entry : collector.namedEntityCounts().entrySet()) {
+                        EntityCollector.NamedEntityKey key = entry.getKey();
+                        EntityType<?> type = key.type();
+                        ResourceLocation registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                        if (registryId == null) continue;
+
+                        String id = registryId.toString();
+                        String name = key.name();
+                        String rowId = id + "|" + name;
+                        String group = categoryKey(type);
+
+                        if (!matches(name, rowId, group)) continue;
+                        if (!cfg.showDisabled && !selected(cfg.allEntities, cfg.selectedEntities, id)) continue;
+
+                        List<Seg> segs = new ArrayList<>(4);
+                        segs.add(new Seg(name, categoryColor(type, hostileColor, friendlyColor, otherColor)));
+                        addCountSegs(segs, cfg, entry.getValue());
+                        byCategory.get(group).add(new Row(group, false, segs, rowId, false,
+                            nearestInfo(name, rowId, group, entry.getValue(),
+                                collector.namedEntityNearest().get(key))));
+                    }
+                } else {
+                    for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
+                        EntityType<?> type = entry.getKey();
+                        ResourceLocation registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                        if (registryId == null) continue;
+
+                        String id = registryId.toString();
+                        String name = type.getDescription().getString();
+                        String group = categoryKey(type);
+
+                        if (!matches(name, id, group)) continue;
+                        if (!cfg.showDisabled && !selected(cfg.allEntities, cfg.selectedEntities, id)) continue;
+
+                        List<Seg> segs = new ArrayList<>(4);
+                        segs.add(new Seg(name, categoryColor(type, hostileColor, friendlyColor, otherColor)));
+                        addCountSegs(segs, cfg, entry.getValue());
+                        byCategory.get(group).add(new Row(group, false, segs, id, false,
+                            nearestInfo(name, id, group, entry.getValue(), collector.entityNearest().get(type))));
+                    }
                 }
 
                 for (Map.Entry<String, List<Row>> entry : byCategory.entrySet()) {
@@ -866,6 +983,8 @@ public class FullListScreen extends Screen {
         Map<String, AbstractClientPlayer> playersById = new HashMap<>();
         Map<String, Integer> dropsById = new HashMap<>();
         Map<String, Integer> entitiesById = new HashMap<>();
+        Map<String, EntityCollector.Nearest> dropNearestById = new HashMap<>();
+        Map<String, EntityCollector.Nearest> entityNearestById = new HashMap<>();
 
         if (liveValues) {
             for (AbstractClientPlayer player : mc.level.players()) {
@@ -880,12 +999,31 @@ public class FullListScreen extends Screen {
                     ResourceLocation id = BuiltInRegistries.ITEM.getKey(key.item());
                     if (id == null) continue;
 
-                    dropsById.put(id + "|" + key.name(), entry.getValue());
+                    String rowId = id + "|" + key.name();
+                    dropsById.put(rowId, entry.getValue());
+                    EntityCollector.Nearest nearest = collector.dropNearest().get(key);
+                    if (nearest != null) dropNearestById.put(rowId, nearest);
                 }
 
                 for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
                     ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entry.getKey());
-                    if (id != null) entitiesById.put(id.toString(), entry.getValue());
+                    if (id == null) continue;
+
+                    String rowId = id.toString();
+                    entitiesById.put(rowId, entry.getValue());
+                    EntityCollector.Nearest nearest = collector.entityNearest().get(entry.getKey());
+                    if (nearest != null) entityNearestById.put(rowId, nearest);
+                }
+
+                for (Map.Entry<EntityCollector.NamedEntityKey, Integer> entry : collector.namedEntityCounts().entrySet()) {
+                    EntityCollector.NamedEntityKey key = entry.getKey();
+                    ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(key.type());
+                    if (id == null) continue;
+
+                    String rowId = id + "|" + key.name();
+                    entitiesById.put(rowId, entry.getValue());
+                    EntityCollector.Nearest nearest = collector.namedEntityNearest().get(key);
+                    if (nearest != null) entityNearestById.put(rowId, nearest);
                 }
             }
         }
@@ -911,8 +1049,10 @@ public class FullListScreen extends Screen {
 
                         yield entry.playerRow(spec, cfg, true);
                     }
-                    case DROP -> countRow(entry, dropsById.getOrDefault(entry.id, 0), cfg);
-                    case ENTITY -> countRow(entry, entitiesById.getOrDefault(entry.id, 0), cfg);
+                    case DROP -> countRow(entry, dropsById.getOrDefault(entry.id, 0), cfg,
+                        dropNearestById.get(entry.id));
+                    case ENTITY -> countRow(entry, entitiesById.getOrDefault(entry.id, 0), cfg,
+                        entityNearestById.get(entry.id));
                 };
             }
 
@@ -926,12 +1066,25 @@ public class FullListScreen extends Screen {
         return new Build(visible, all, counts);
     }
 
-    private static Row countRow(FrozenEntry entry, int count, EntityListConfig cfg) {
+    private static Row countRow(FrozenEntry entry, int count, EntityListConfig cfg,
+                                EntityCollector.Nearest nearest) {
         List<Seg> segs = new ArrayList<>(4);
         segs.add(new Seg(entry.name, frozenNameColor(entry, cfg)));
         addCountSegs(segs, cfg, count);
 
-        return new Row(entry.group, false, segs, entry.id);
+        Info old = entry.snapshot == null ? null : entry.snapshot.info();
+        Info info = old;
+        if (old != null) {
+            info = nearest != null
+                ? new Info(old.name(), old.id(), old.group(), count,
+                    nearest.x(), nearest.y(), nearest.z(), true, nearest.distance(),
+                    old.hasHealth(), old.healthText())
+                : new Info(old.name(), old.id(), old.group(), count,
+                    old.x(), old.y(), old.z(), old.hasPosition(), old.distance(),
+                    old.hasHealth(), old.healthText());
+        }
+
+        return new Row(entry.group, false, segs, entry.id, false, info);
     }
 
     private static int frozenNameColor(FrozenEntry entry, EntityListConfig cfg) {
@@ -949,15 +1102,12 @@ public class FullListScreen extends Screen {
             case DROP -> cfg.showDrops
                 && (cfg.showDisabled || selected(cfg.allDrops, cfg.selectedDrops, entry.selectionId()));
             case ENTITY -> cfg.showEntities
-                && (cfg.showDisabled || selected(cfg.allEntities, cfg.selectedEntities, entry.id));
+                && (cfg.showDisabled || selected(cfg.allEntities, cfg.selectedEntities, entry.selectionId()));
         };
     }
 
     private boolean matchesFrozen(FrozenEntry entry) {
-        if (query.isEmpty()) return true;
-
-        return entry.name.toLowerCase(Locale.ROOT).contains(query)
-            || entry.id.toLowerCase(Locale.ROOT).contains(query);
+        return queryExpr.matches(entry.name, entry.id, entry.group);
     }
 
     private static void updatePlayerSnapshot(FrozenEntry entry, Minecraft mc, EntityListConfig cfg, AbstractClientPlayer player) {
@@ -965,7 +1115,24 @@ public class FullListScreen extends Screen {
         entry.playerHealthText = HealthFormat.formatFor(player);
         entry.playerHealthRatio = HealthFormat.ratio(player);
         entry.playerDistance = DistanceFormat.cameraDistance(mc, player);
-        entry.snapshot = entry.playerRow(PlayerSpec.parse(cfg.playerSpec), cfg, false);
+        entry.snapshot = entry.playerRow(PlayerSpec.parse(cfg.playerSpec), cfg, false,
+            playerInfo(mc, player, entry.id));
+    }
+
+    private static Info playerInfo(Minecraft mc, AbstractClientPlayer player, String id) {
+        double distance = DistanceFormat.cameraDistance(mc, player);
+        String health = HealthFormat.formatFor(player) + " / " + HealthFormat.format(player.getMaxHealth());
+
+        return new Info(player.getName().getString(), id, "players", 1,
+            player.getX(), player.getY(), player.getZ(), true, distance, true, health);
+    }
+
+    private static Info nearestInfo(String name, String id, String group, int count,
+                                    EntityCollector.Nearest nearest) {
+        if (nearest == null) return new Info(name, id, group, count, 0, 0, 0, false, 0, false, "");
+
+        return new Info(name, id, group, count, nearest.x(), nearest.y(), nearest.z(),
+            true, nearest.distance(), false, "");
     }
 
     /**
@@ -1019,10 +1186,8 @@ public class FullListScreen extends Screen {
         visible.addAll(content);
     }
 
-    private boolean matches(String name, String id) {
-        if (query.isEmpty()) return true;
-
-        return name.toLowerCase(Locale.ROOT).contains(query) || id.toLowerCase(Locale.ROOT).contains(query);
+    private boolean matches(String name, String id, String group) {
+        return queryExpr.matches(name, id, group);
     }
 
     private static boolean selected(boolean all, List<String> ids, String id) {

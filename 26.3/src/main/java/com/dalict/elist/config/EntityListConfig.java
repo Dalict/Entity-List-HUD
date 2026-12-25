@@ -54,6 +54,8 @@ public final class EntityListConfig {
     public boolean showPlayers = true;
     public boolean showDrops = true;
     public boolean showEntities = true;
+    // show named entities under their custom name instead of their entity type
+    public boolean useCustomEntityNames = false;
 
     // master switch: OFF disables the HUD, H screen, and collector rebuilds; retained freeze state
     // and Frozen List player snapshot refreshes continue in the background

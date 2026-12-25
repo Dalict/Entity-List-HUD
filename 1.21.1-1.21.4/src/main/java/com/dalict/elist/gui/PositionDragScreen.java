@@ -210,7 +210,8 @@ public class PositionDragScreen extends Screen {
             }
         }
 
-        cfg.scale = SCALE_PRESETS[(nearest + 1) % SCALE_PRESETS.length];
+        int direction = Screen.hasShiftDown() ? -1 : 1;
+        cfg.scale = SCALE_PRESETS[(nearest + direction + SCALE_PRESETS.length) % SCALE_PRESETS.length];
         EntityListConfig.save();
         this.updateBlockSize();
         this.positionFromConfig();
@@ -299,13 +300,21 @@ public class PositionDragScreen extends Screen {
     }
 
     private void applyDragToConfig() {
+        applyDragToConfig(true);
+    }
+
+    /**
+     * Converts the preview position to anchor and offsets. Mouse drags snap to the middle band;
+     * keyboard nudges keep the exact drag position so a 1px step is never swallowed by snapping.
+     */
+    private void applyDragToConfig(boolean snap) {
         EntityListConfig cfg = EntityListConfig.get();
         double centerX = this.dragX + this.blockWidth / 2.0;
         double centerY = this.dragY + this.blockHeight / 2.0;
 
         boolean left = centerX <= this.width / 2.0;
         int row;
-        if (Math.abs(centerY - this.height / 2.0) <= 10) {
+        if (snap && Math.abs(centerY - this.height / 2.0) <= 10) {
             row = 1;
             this.dragY = (this.height - this.blockHeight) / 2.0;
         } else if (centerY <= this.height / 3.0) {
@@ -339,6 +348,41 @@ public class PositionDragScreen extends Screen {
             case 2 -> "BOTTOM";
             default -> "MIDDLE";
         };
+    }
+
+    /** Arrow keys nudge the preview by 1px, or 10px while Shift is held. */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        double step = Screen.hasShiftDown() ? 10.0 : 1.0;
+        int left = com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+        int right = com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
+        int up = com.mojang.blaze3d.platform.InputConstants.KEY_UP;
+        int down = com.mojang.blaze3d.platform.InputConstants.KEY_DOWN;
+
+        if (keyCode == left) {
+            this.nudge(-step, 0);
+            return true;
+        }
+        if (keyCode == right) {
+            this.nudge(step, 0);
+            return true;
+        }
+        if (keyCode == up) {
+            this.nudge(0, -step);
+            return true;
+        }
+        if (keyCode == down) {
+            this.nudge(0, step);
+            return true;
+        }
+
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private void nudge(double dx, double dy) {
+        this.dragX = this.clampX(this.dragX + dx);
+        this.dragY = this.clampY(this.dragY + dy);
+        this.applyDragToConfig(false);
     }
 
     @Override

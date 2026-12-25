@@ -7,33 +7,49 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.tabs.GridLayoutTab;
+import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.components.tabs.TabManager;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
- * Settings page using the same list layout as Ok Zoomer: vanilla controls in a 310px column,
- * left-aligned section headers, and the usual footer buttons.
+ * Tabbed settings screen styled after ShulkerBoxTooltip / Create World: setting-type tabs on
+ * top, full-width rows with left-aligned labels and right-aligned controls, footer buttons.
  */
 public class MainConfigScreen extends Screen {
     private static final String[] SORTS = {"AUTO", "LONGEST_TOP", "LONGEST_BOTTOM"};
 
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private HeaderAndFooterLayout layout;
     private final Screen parent;
-    private SettingsList list;
+    private final List<Tab> tabs = new ArrayList<>();
+    private TabManager tabManager;
+    private TabNavigationBar tabNavigationBar;
+    private int selectedTabIndex;
     private long ignoreClicksUntil;
 
     public MainConfigScreen(Screen parent) {
+        this(parent, 0);
+    }
+
+    private MainConfigScreen(Screen parent, int tabIndex) {
         super(Component.translatable("entitylist.screen.settings"));
         this.parent = parent;
+        this.selectedTabIndex = tabIndex;
     }
 
     @Override
@@ -54,90 +70,261 @@ public class MainConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        SettingsList settings = new SettingsList(this.minecraft, this.width, this.height - 64, 32, this);
-        this.list = settings;
-        this.addOptions();
+        if (this.tabManager != null && !this.tabs.isEmpty()) {
+            Tab current = this.tabManager.getCurrentTab();
+            for (int i = 0; i < this.tabs.size(); i++) {
+                if (this.tabs.get(i) == current) {
+                    this.selectedTabIndex = i;
+                    break;
+                }
+            }
+        }
 
-        this.addRenderableWidget(settings);
-        this.layout.addTitleHeader(this.title, this.font);
-        this.addFooter();
+        this.tabs.clear();
+        this.layout = new HeaderAndFooterLayout(this, 24, 33);
+        this.tabManager = new TabManager(this::addRenderableWidget, this::removeWidget);
+
+        EntityListConfig cfg = EntityListConfig.get();
+        SettingsTab general = new SettingsTab(Component.translatable("entitylist.tab.general"),
+            settingsList(list -> this.addGeneralRows(list, cfg)));
+        SettingsTab layout = new SettingsTab(Component.translatable("entitylist.tab.layout"),
+            settingsList(list -> this.addLayoutRows(list, cfg)));
+        SettingsTab animation = new SettingsTab(Component.translatable("entitylist.tab.animation"),
+            settingsList(list -> this.addAnimationRows(list, cfg)));
+        SettingsTab advanced = new SettingsTab(Component.translatable("entitylist.tab.advanced"),
+            settingsList(list -> this.addAdvancedRows(list, cfg)));
+        SettingsTab colors = new SettingsTab(Component.translatable("entitylist.tab.colors"),
+            settingsList(list -> this.addColorRows(list, cfg)));
+
+        Tab[] builtTabs = {general, layout, animation, advanced, colors};
+        for (Tab tab : builtTabs) this.tabs.add(tab);
+
+        this.selectedTabIndex = Math.max(0, Math.min(this.selectedTabIndex, this.tabs.size() - 1));
+        this.tabNavigationBar = TabNavigationBar.builder(this.tabManager, this.width).addTabs(builtTabs).build();
+        this.addRenderableWidget(this.tabNavigationBar);
+
+        int gap = 8;
+        int available = Math.max(1, this.width - 20);
+        int buttonWidth = Math.max(1, Math.min(150, (available - gap) / 2));
+        LinearLayout footer = LinearLayout.horizontal().spacing(gap);
+        footer.addChild(Button.builder(Component.translatable("entitylist.setting.resetAll"), b -> this.confirmReset())
+            .width(buttonWidth).tooltip(tip("entitylist.setting.resetAll.tooltip")).build());
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
+            .width(buttonWidth).build());
+        this.layout.addToFooter(footer);
+
         this.layout.visitWidgets(widget -> this.addRenderableWidget(widget));
+        this.tabNavigationBar.selectTab(this.selectedTabIndex, false);
         this.repositionElements();
+    }
+
+    private SettingsList settingsList(Consumer<SettingsList> builder) {
+        SettingsList list = new SettingsList(this.minecraft, this.width, this.height, 24, this);
+        builder.accept(list);
+        return list;
     }
 
     @Override
     protected void repositionElements() {
+        if (this.tabNavigationBar == null || this.layout == null) return;
+
+        this.tabNavigationBar.setWidth(this.width);
+        this.tabNavigationBar.arrangeElements();
+        int tabBarBottom = this.tabNavigationBar.getRectangle().bottom();
+        ScreenRectangle area = new ScreenRectangle(0, tabBarBottom, this.width,
+            Math.max(0, this.height - tabBarBottom - this.layout.getFooterHeight()));
+        this.tabManager.setTabArea(area);
+        this.layout.setHeaderHeight(tabBarBottom);
         this.layout.arrangeElements();
-        if (this.list != null) this.list.updateSize(this.width, this.layout);
     }
 
-    private void addHeader(String key) {
-        this.list.addCategory(Component.translatable(key));
-    }
+    private void addGeneralRows(SettingsList list, EntityListConfig cfg) {
+        list.addRow(Component.translatable("entitylist.setting.master"),
+            onOffButton(() -> "ON".equals(cfg.master), value -> cfg.master = value ? "ON" : "OFF",
+                "entitylist.setting.master.tooltip"));
+        list.addRow(Component.translatable("entitylist.setting.hud"),
+            onOffButton(() -> cfg.hudEnabled, value -> cfg.hudEnabled = value, "entitylist.setting.hud.tooltip"));
 
-    private void addOptions() {
-        EntityListConfig cfg = EntityListConfig.get();
+        toggleRow(list, "entitylist.setting.players", () -> cfg.showPlayers, value -> cfg.showPlayers = value);
+        toggleRow(list, "entitylist.setting.drops", () -> cfg.showDrops, value -> cfg.showDrops = value);
+        toggleRow(list, "entitylist.setting.entities", () -> cfg.showEntities, value -> cfg.showEntities = value);
+        toggleRow(list, "entitylist.setting.customEntityNames", () -> cfg.useCustomEntityNames,
+            value -> cfg.useCustomEntityNames = value);
 
-        addHeader("entitylist.header.master");
-        this.list.addPair(masterButton(cfg), hudButton(cfg));
-
-        addHeader("entitylist.header.sections");
-        this.list.addPair(
-            toggle("entitylist.setting.players", () -> cfg.showPlayers, v -> cfg.showPlayers = v),
-            toggle("entitylist.setting.drops", () -> cfg.showDrops, v -> cfg.showDrops = v));
-        this.list.addPair(
-            toggle("entitylist.setting.entities", () -> cfg.showEntities, v -> cfg.showEntities = v),
+        list.addRow(Component.translatable("entitylist.setting.entityFilter"),
             Button.builder(Component.translatable("entitylist.setting.pickEntities"),
-                b -> this.minecraft.setScreen(new EntityPickerScreen(this)))
+                    b -> this.minecraft.setScreen(new EntityPickerScreen(this)))
                 .tooltip(tip("entitylist.setting.pickEntities.tooltip")).build());
-        this.list.addPair(
+        list.addRow(Component.translatable("entitylist.setting.dropFilter"),
             Button.builder(Component.translatable("entitylist.setting.pickDrops"),
-                b -> this.minecraft.setScreen(new DropPickerScreen(this)))
-                .tooltip(tip("entitylist.setting.pickDrops.tooltip")).build(),
-            Button.builder(Component.translatable("entitylist.setting.colors"),
-                b -> this.minecraft.setScreen(new ColorConfigScreen(this)))
-                .tooltip(tip("entitylist.setting.colors.tooltip")).build());
-
-        addHeader("entitylist.header.layout");
-        this.list.addPair(positionButton(), sortButton(cfg));
-        this.list.addPair(
-            optionButton(intOption("entitylist.setting.maxPlayers", 0, 100, cfg.maxPlayerLines, v -> cfg.maxPlayerLines = v)),
-            optionButton(intOption("entitylist.setting.maxOthers", 0, 200, cfg.maxOtherLines, v -> cfg.maxOtherLines = v)));
-        this.list.addPair(playerSpecButton(cfg), optionButton(debugOption(cfg)));
-        this.list.addPair(playerZoneButton(cfg), limitHideButton(cfg));
-
-        addHeader("entitylist.header.animation");
-        this.list.addPair(
-            toggle("entitylist.setting.animate", () -> cfg.animate, v -> cfg.animate = v),
-            toggle("entitylist.setting.shadow", () -> cfg.shadow, v -> cfg.shadow = v));
-        this.list.addPair(
-            optionButton(intOption("entitylist.setting.duration", 50, 3000, cfg.animationDurationMs, v -> cfg.animationDurationMs = v)),
-            optionButton(intOption("entitylist.setting.slide", 0, 128, cfg.slidePixels, v -> cfg.slidePixels = v)));
-
-        addHeader("entitylist.header.fullList");
-        this.list.addPair(
-            toggle("entitylist.setting.keepFreeze", () -> cfg.keepFreeze, v -> cfg.keepFreeze = v),
-            toggle("entitylist.setting.showDisabled", () -> cfg.showDisabled, v -> cfg.showDisabled = v));
-
-        addHeader("entitylist.header.advanced");
-        this.list.addPair(
-            toggle("entitylist.setting.tickCache", () -> cfg.tickCache, v -> cfg.tickCache = v),
-            toggle("entitylist.setting.hiddenHint", () -> cfg.showHiddenHint, v -> cfg.showHiddenHint = v));
+                    b -> this.minecraft.setScreen(new DropPickerScreen(this)))
+                .tooltip(tip("entitylist.setting.pickDrops.tooltip")).build());
     }
 
-    private void addFooter() {
-        int gap = 8;
-        int available = Math.max(1, this.width - 20);
-        int buttonWidth = Math.max(1, Math.min(150, (available - gap) / 2));
-        LinearLayout row = LinearLayout.horizontal().spacing(gap);
-        row.addChild(Button.builder(Component.translatable("entitylist.setting.resetAll"), b -> this.confirmReset())
-            .width(buttonWidth).tooltip(tip("entitylist.setting.resetAll.tooltip")).build());
-        row.addChild(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).width(buttonWidth).build());
-        this.layout.addToFooter(row);
+    private void addLayoutRows(SettingsList list, EntityListConfig cfg) {
+        list.addRow(Component.translatable("entitylist.setting.positionSize"),
+            Button.builder(Component.translatable("entitylist.setting.open"),
+                    b -> this.minecraft.setScreen(new PositionDragScreen(this)))
+                .tooltip(tip("entitylist.setting.positionSize.tooltip")).build());
+
+        list.addRow(Component.translatable("entitylist.setting.sort"),
+            cycleButton(() -> Component.translatable("entitylist.setting.sort." + sortKey(cfg.sort)),
+                () -> cfg.sort = nextSort(cfg.sort), "entitylist.setting.sort.tooltip"));
+
+        list.addRow(Component.translatable("entitylist.setting.maxPlayers"),
+            this.slider("entitylist.setting.maxPlayers", 0, 100, cfg.maxPlayerLines, v -> cfg.maxPlayerLines = v));
+        list.addRow(Component.translatable("entitylist.setting.maxOthers"),
+            this.slider("entitylist.setting.maxOthers", 0, 200, cfg.maxOtherLines, v -> cfg.maxOtherLines = v));
+
+        list.addRow(Component.translatable("entitylist.setting.playerSpec"),
+            cycleButton(() -> Component.translatable(PlayerSpec.parse(cfg.playerSpec).translationKey()),
+                () -> cfg.playerSpec = PlayerSpec.parse(cfg.playerSpec).next().name(),
+                "entitylist.setting.playerSpec.tooltip"));
+        list.addRow(Component.translatable("entitylist.setting.playerZone"),
+            cycleButton(() -> Component.translatable(playerZoneKey(cfg.playerZone)),
+                () -> cfg.playerZone = nextPlayerZone(cfg.playerZone), "entitylist.setting.playerZone.tooltip"));
+        list.addRow(Component.translatable("entitylist.setting.limitHide"),
+            cycleButton(() -> Component.translatable("UP".equals(cfg.limitHide)
+                    ? "entitylist.limitHide.up" : "entitylist.limitHide.down"),
+                () -> cfg.limitHide = "UP".equals(cfg.limitHide) ? "DOWN" : "UP",
+                "entitylist.setting.limitHide.tooltip"));
+
+        toggleRow(list, "entitylist.setting.hideOnDebug", () -> cfg.hideOnDebug, value -> cfg.hideOnDebug = value);
     }
 
-    private AbstractWidget optionButton(OptionInstance<?> option) {
+    private void addAnimationRows(SettingsList list, EntityListConfig cfg) {
+        toggleRow(list, "entitylist.setting.animate", () -> cfg.animate, value -> cfg.animate = value);
+        toggleRow(list, "entitylist.setting.shadow", () -> cfg.shadow, value -> cfg.shadow = value);
+
+        list.addRow(Component.translatable("entitylist.setting.duration"),
+            this.slider("entitylist.setting.duration", 50, 3000, cfg.animationDurationMs,
+                v -> cfg.animationDurationMs = v));
+        list.addRow(Component.translatable("entitylist.setting.slide"),
+            this.slider("entitylist.setting.slide", 0, 128, cfg.slidePixels, v -> cfg.slidePixels = v));
+    }
+
+    private void addAdvancedRows(SettingsList list, EntityListConfig cfg) {
+        toggleRow(list, "entitylist.setting.keepFreeze", () -> cfg.keepFreeze, value -> cfg.keepFreeze = value);
+        toggleRow(list, "entitylist.setting.showDisabled", () -> cfg.showDisabled, value -> cfg.showDisabled = value);
+        toggleRow(list, "entitylist.setting.tickCache", () -> cfg.tickCache, value -> cfg.tickCache = value);
+        toggleRow(list, "entitylist.setting.hiddenHint", () -> cfg.showHiddenHint, value -> cfg.showHiddenHint = value);
+    }
+
+    private void addColorRows(SettingsList list, EntityListConfig cfg) {
+        addColorRow(list, "entitylist.setting.color.player", () -> cfg.playerColor, value -> cfg.playerColor = value, "FFFFFF");
+        addColorRow(list, "entitylist.setting.color.friendly", () -> cfg.friendlyColor, value -> cfg.friendlyColor = value, "55FF55");
+        addColorRow(list, "entitylist.setting.color.hostile", () -> cfg.hostileColor, value -> cfg.hostileColor = value, "FF5555");
+        addColorRow(list, "entitylist.setting.color.other", () -> cfg.otherColor, value -> cfg.otherColor = value, "AA55FF");
+        addColorRow(list, "entitylist.setting.color.drops", () -> cfg.dropsColor, value -> cfg.dropsColor = value, "FFFF55");
+        addColorRow(list, "entitylist.setting.color.count", () -> cfg.countColor, value -> cfg.countColor = value, "FFFFFF");
+        addColorRow(list, "entitylist.setting.color.healthHigh", () -> cfg.healthHighColor, value -> cfg.healthHighColor = value, "55FF55");
+        addColorRow(list, "entitylist.setting.color.healthMedium", () -> cfg.healthMediumColor, value -> cfg.healthMediumColor = value, "FFAA00");
+        addColorRow(list, "entitylist.setting.color.healthLow", () -> cfg.healthLowColor, value -> cfg.healthLowColor = value, "FF5555");
+
+        ValidatedEditBox distanceBox = colorBox(() -> cfg.distanceColor, value -> cfg.distanceColor = value, "AAAAAA");
+        list.addColorRow(Component.translatable("entitylist.setting.color.distance"), distanceBox, () -> cfg.distanceColor);
+        distanceBox.setEditable(!cfg.distanceDynamicColor);
+        list.addRow(Component.translatable("entitylist.setting.distanceMode"),
+            cycleButton(() -> Component.translatable(cfg.distanceDynamicColor
+                    ? "entitylist.distanceMode.dynamic" : "entitylist.distanceMode.flat"),
+                () -> {
+                    cfg.distanceDynamicColor = !cfg.distanceDynamicColor;
+                    distanceBox.setEditable(!cfg.distanceDynamicColor);
+                },
+                "entitylist.setting.distanceMode.tooltip"));
+
+        addColorRow(list, "entitylist.setting.color.hiddenHint", () -> cfg.hiddenHintColor, value -> cfg.hiddenHintColor = value, "AAAAAA");
+
+        list.addRow(Component.translatable("entitylist.setting.resetColors"),
+            Button.builder(Component.translatable("entitylist.setting.reset"), b -> {
+                resetColors(cfg);
+                this.minecraft.setScreen(new MainConfigScreen(this.parent, 4));
+            }).tooltip(tip("entitylist.setting.resetColors.tooltip")).build());
+    }
+
+    private void toggleRow(SettingsList list, String key, BooleanSupplier get, Consumer<Boolean> set) {
+        list.addRow(Component.translatable(key),
+            onOffButton(get, set, key + ".tooltip"));
+    }
+
+    private Button onOffButton(BooleanSupplier get, Consumer<Boolean> set, String tooltipKey) {
+        return Button.builder(onOff(get.getAsBoolean()), b -> {
+            set.accept(!get.getAsBoolean());
+            b.setMessage(onOff(get.getAsBoolean()));
+        }).tooltip(tip(tooltipKey)).build();
+    }
+
+    private static Component onOff(boolean value) {
+        return Component.translatable(value ? "entitylist.setting.on" : "entitylist.setting.off");
+    }
+
+    private Button cycleButton(Supplier<Component> text, Runnable change, String tooltipKey) {
+        return Button.builder(text.get(), b -> {
+            change.run();
+            b.setMessage(text.get());
+        }).tooltip(tip(tooltipKey)).build();
+    }
+
+    private AbstractWidget slider(String key, int min, int max, int initial, IntConsumer setter) {
+        OptionInstance.CaptionBasedToString<Integer> caption =
+            (text, value) -> Component.literal(Integer.toString(value));
+
+        OptionInstance<Integer> option = new OptionInstance<>(key,
+            OptionInstance.cachedConstantTooltip(Component.translatable(key + ".tooltip")), caption,
+            new OptionInstance.IntRange(min, max), clamp(initial, min, max), setter::accept);
+
         return option.createButton(this.minecraft.options, 0, 0, 150);
+    }
+
+    private void addColorRow(SettingsList list, String labelKey, Supplier<String> get,
+                             Consumer<String> set, String defaultHex) {
+        list.addColorRow(Component.translatable(labelKey), colorBox(get, set, defaultHex), get);
+    }
+
+    private ValidatedEditBox colorBox(Supplier<String> get, Consumer<String> set, String defaultHex) {
+        ValidatedEditBox box = new ValidatedEditBox(this.font, 128, 20, Component.empty(),
+            text -> text.isEmpty() || text.matches("#?[0-9a-fA-F]{0,8}"));
+        box.setMaxLength(9);
+        box.setTooltip(Tooltip.create(Component.translatable("entitylist.tooltip.color")));
+
+        String value = get.get();
+        box.setValue(value == null ? defaultHex : value);
+
+        box.setResponder(text -> {
+            String raw = text == null ? "" : text.trim();
+            String hex = raw.startsWith("#") ? raw.substring(1) : raw;
+
+            if (hex.isEmpty()) {
+                set.accept(defaultHex);
+                box.setTextColor(raw.isEmpty() ? 0xFFE0E0E0 : 0xFFFF5555);
+                return;
+            }
+
+            if (hex.matches("[0-9a-fA-F]{6}")) {
+                set.accept(hex.toUpperCase(Locale.ROOT));
+                box.setTextColor(0xFFE0E0E0);
+            } else {
+                // Incomplete values are visible while editing but are not written to the config.
+                box.setTextColor(0xFFFF5555);
+            }
+        });
+
+        return box;
+    }
+
+    private static void resetColors(EntityListConfig cfg) {
+        cfg.playerColor = "FFFFFF";
+        cfg.friendlyColor = "55FF55";
+        cfg.hostileColor = "FF5555";
+        cfg.otherColor = "AA55FF";
+        cfg.dropsColor = "FFFF55";
+        cfg.countColor = "FFFFFF";
+        cfg.healthHighColor = "55FF55";
+        cfg.healthMediumColor = "FFAA00";
+        cfg.healthLowColor = "FF5555";
+        cfg.distanceColor = "AAAAAA";
+        cfg.hiddenHintColor = "AAAAAA";
+        cfg.distanceDynamicColor = true;
     }
 
     private static Tooltip tip(String key) {
@@ -162,121 +349,6 @@ public class MainConfigScreen extends Screen {
         confirm.setDelay(10);
     }
 
-    private Button masterButton(EntityListConfig cfg) {
-        return Button.builder(masterText(cfg.master), b -> {
-            cfg.master = "ON".equals(cfg.master) ? "OFF" : "ON";
-            b.setMessage(masterText(cfg.master));
-        }).tooltip(tip("entitylist.setting.master.tooltip")).build();
-    }
-
-    private static Component masterText(String master) {
-        String key = "OFF".equals(master) ? "off" : "on";
-
-        return Component.translatable("entitylist.setting.master").append(colon())
-            .append(Component.translatable("entitylist.master." + key));
-    }
-
-    private Button hudButton(EntityListConfig cfg) {
-        return Button.builder(hudText(cfg.hudEnabled), b -> {
-            cfg.hudEnabled = !cfg.hudEnabled;
-            b.setMessage(hudText(cfg.hudEnabled));
-        }).tooltip(tip("entitylist.setting.hud.tooltip")).build();
-    }
-
-    private static Component hudText(boolean value) {
-        return Component.translatable("entitylist.setting.hud").append(colon())
-            .append(Component.translatable(value ? "entitylist.setting.on" : "entitylist.setting.off"));
-    }
-
-    private Button toggle(String key, BooleanSupplier get, Consumer<Boolean> set) {
-        return Button.builder(toggleText(key, get.getAsBoolean()), b -> {
-            set.accept(!get.getAsBoolean());
-            b.setMessage(toggleText(key, get.getAsBoolean()));
-        }).tooltip(tip(key + ".tooltip")).build();
-    }
-
-    private static Component toggleText(String key, boolean value) {
-        return Component.translatable(key).append(colon())
-            .append(Component.translatable(value ? "entitylist.setting.on" : "entitylist.setting.off"));
-    }
-
-    private Button positionButton() {
-        return Button.builder(Component.translatable("entitylist.setting.positionSize").append("..."),
-                b -> this.minecraft.setScreen(new PositionDragScreen(this)))
-            .tooltip(tip("entitylist.setting.positionSize.tooltip")).build();
-    }
-
-    private OptionInstance<Boolean> debugOption(EntityListConfig cfg) {
-        // CycleButton adds the caption itself, so this must only provide the on/off value.
-        return OptionInstance.createBoolean("entitylist.setting.hideOnDebug",
-            OptionInstance.cachedConstantTooltip(Component.translatable("entitylist.setting.hideOnDebug.tooltip")),
-            cfg.hideOnDebug, v -> cfg.hideOnDebug = v);
-    }
-
-    private Button playerZoneButton(EntityListConfig cfg) {
-        return Button.builder(playerZoneText(cfg.playerZone), b -> {
-            String current = cfg.playerZone;
-            cfg.playerZone = "AUTO".equals(current) ? "TOP" : "TOP".equals(current) ? "BOTTOM" : "AUTO";
-            b.setMessage(playerZoneText(cfg.playerZone));
-        }).tooltip(tip("entitylist.setting.playerZone.tooltip")).build();
-    }
-
-    private static Component playerZoneText(String zone) {
-        String key = "entitylist.playerZone." + ("TOP".equals(zone) ? "top" : "BOTTOM".equals(zone) ? "bottom" : "auto");
-        return Component.translatable("entitylist.setting.playerZone").append(colon())
-            .append(Component.translatable(key));
-    }
-
-    private Button limitHideButton(EntityListConfig cfg) {
-        return Button.builder(limitHideText(cfg.limitHide), b -> {
-            cfg.limitHide = "UP".equals(cfg.limitHide) ? "DOWN" : "UP";
-            b.setMessage(limitHideText(cfg.limitHide));
-        }).tooltip(tip("entitylist.setting.limitHide.tooltip")).build();
-    }
-
-    private static Component limitHideText(String hide) {
-        return Component.translatable("entitylist.setting.limitHide").append(colon())
-            .append(Component.translatable("UP".equals(hide) ? "entitylist.limitHide.up" : "entitylist.limitHide.down"));
-    }
-
-    private Button sortButton(EntityListConfig cfg) {
-        return Button.builder(sortText(cfg.sort), b -> {
-            int index = 0;
-            for (int i = 0; i < SORTS.length; i++) {
-                if (SORTS[i].equals(cfg.sort)) index = i;
-            }
-
-            cfg.sort = SORTS[(index + 1) % SORTS.length];
-            b.setMessage(sortText(cfg.sort));
-        }).tooltip(tip("entitylist.setting.sort.tooltip")).build();
-    }
-
-    private static Component sortText(String sort) {
-        return Component.translatable("entitylist.setting.sort").append(colon())
-            .append(Component.translatable("entitylist.setting.sort." + sortKey(sort)));
-    }
-
-    private Button playerSpecButton(EntityListConfig cfg) {
-        return Button.builder(playerSpecText(cfg.playerSpec), b -> {
-            cfg.playerSpec = PlayerSpec.parse(cfg.playerSpec).next().name();
-            b.setMessage(playerSpecText(cfg.playerSpec));
-        }).tooltip(tip("entitylist.setting.playerSpec.tooltip")).build();
-    }
-
-    private static Component playerSpecText(String spec) {
-        return Component.translatable("entitylist.setting.playerSpec").append(colon())
-            .append(Component.translatable(PlayerSpec.parse(spec).translationKey()));
-    }
-
-    private OptionInstance<Integer> intOption(String key, int min, int max, int initial, IntConsumer setter) {
-        OptionInstance.CaptionBasedToString<Integer> caption =
-            (text, value) -> text.copy().append(colon()).append(Component.literal(Integer.toString(value)));
-
-        return new OptionInstance<>(key,
-            OptionInstance.cachedConstantTooltip(Component.translatable(key + ".tooltip")), caption,
-            new OptionInstance.IntRange(min, max), clamp(initial, min, max), setter::accept);
-    }
-
     private void resetAll() {
         EntityListConfig cfg = EntityListConfig.get();
 
@@ -294,6 +366,7 @@ public class MainConfigScreen extends Screen {
         cfg.showPlayers = true;
         cfg.showDrops = true;
         cfg.showEntities = true;
+        cfg.useCustomEntityNames = false;
         cfg.master = "ON";
         cfg.hudEnabled = true;
         cfg.tickCache = true;
@@ -338,18 +411,13 @@ public class MainConfigScreen extends Screen {
         super.removed();
     }
 
-    /** Vanilla colon style: full-width with no spaces in Chinese/Japanese/Wenyan, spaced in French. */
-    private static String colon() {
-        String code = Minecraft.getInstance().getLanguageManager().getSelected();
+    private static String nextSort(String sort) {
+        int index = 0;
+        for (int i = 0; i < SORTS.length; i++) {
+            if (SORTS[i].equals(sort)) index = i;
+        }
 
-        if (code == null) return ": ";
-
-        String lang = code.toLowerCase(Locale.ROOT);
-
-        if (lang.startsWith("zh") || lang.startsWith("ja") || lang.equals("lzh")) return "：";
-        if (lang.startsWith("fr")) return " : ";
-
-        return ": ";
+        return SORTS[(index + 1) % SORTS.length];
     }
 
     private static String sortKey(String sort) {
@@ -362,7 +430,39 @@ public class MainConfigScreen extends Screen {
         };
     }
 
+    private static String playerZoneKey(String zone) {
+        if ("TOP".equals(zone)) return "entitylist.playerZone.top";
+        if ("BOTTOM".equals(zone)) return "entitylist.playerZone.bottom";
+        return "entitylist.playerZone.auto";
+    }
+
+    private static String nextPlayerZone(String zone) {
+        if ("AUTO".equals(zone)) return "TOP";
+        if ("TOP".equals(zone)) return "BOTTOM";
+        return "AUTO";
+    }
+
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    private final class SettingsTab extends GridLayoutTab {
+        private final SettingsList list;
+
+        SettingsTab(Component title, SettingsList list) {
+            super(title);
+            this.list = list;
+        }
+
+        @Override
+        public void visitChildren(Consumer<AbstractWidget> consumer) {
+            consumer.accept(this.list);
+        }
+
+        @Override
+        public void doLayout(ScreenRectangle area) {
+            this.list.updateSizeAndPosition(area.width(), area.height(), area.top());
+            this.list.setX(area.left());
+        }
     }
 }

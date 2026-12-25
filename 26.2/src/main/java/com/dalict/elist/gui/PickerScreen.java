@@ -1,6 +1,7 @@
 package com.dalict.elist.gui;
 
 import com.dalict.elist.config.EntityListConfig;
+import com.dalict.elist.util.SearchQuery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,12 +16,14 @@ import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,10 +54,21 @@ public abstract class PickerScreen extends Screen {
     private static final int MUTED_COLOR = 0xFFAAAAAA;
     private static final int HOVER_COLOR = 0xA0909090;
 
+    private static final Map<Class<?>, Memory> MEMORY = new HashMap<>();
+
+    /** Session-only UI state so reopening a picker restores its search and collapsed groups. */
+    private static final class Memory {
+        String query = "";
+        final Set<String> collapsedEnabled = new HashSet<>();
+        final Set<String> collapsedDisabled = new HashSet<>();
+    }
+
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private final Set<String> selected = new HashSet<>();
-    private final Set<String> collapsedEnabled = new HashSet<>();
-    private final Set<String> collapsedDisabled = new HashSet<>();
+    private Set<String> collapsedEnabled = new HashSet<>();
+    private Set<String> collapsedDisabled = new HashSet<>();
+    private Memory memory;
+    private SearchQuery queryExpr = SearchQuery.parse("");
     private final Map<String, List<Entry>> sortedGroups = new LinkedHashMap<>();
     private final Set<String> knownIds = new HashSet<>();
 
@@ -132,6 +146,14 @@ public abstract class PickerScreen extends Screen {
             loaded = true;
         }
 
+        if (memory == null) {
+            memory = MEMORY.computeIfAbsent(this.getClass(), key -> new Memory());
+            query = memory.query == null ? "" : memory.query;
+            collapsedEnabled = memory.collapsedEnabled;
+            collapsedDisabled = memory.collapsedDisabled;
+        }
+        queryExpr = SearchQuery.parse(query);
+
         this.layout.setHeaderHeight((int) (12.0 + this.font.lineHeight + 15.0));
         LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
         header.defaultCellSetting().alignHorizontallyCenter();
@@ -141,7 +163,9 @@ public abstract class PickerScreen extends Screen {
         search.setHint(Component.translatable("gui.recipebook.search_hint").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         search.setValue(query);
         search.setResponder(text -> {
-            query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+            query = text == null ? "" : text.trim();
+            queryExpr = SearchQuery.parse(query);
+            if (memory != null) memory.query = query;
             if (enabledList != null) enabledList.setScrollAmount(0);
             if (disabledList != null) disabledList.setScrollAmount(0);
             rowsDirty = true;
@@ -308,10 +332,18 @@ public abstract class PickerScreen extends Screen {
     }
 
     private boolean matches(Entry entry) {
-        if (query.isEmpty()) return true;
+        return queryExpr.matches(entry.name(), entry.id(), entry.group());
+    }
 
-        return entry.name().toLowerCase(Locale.ROOT).contains(query)
-            || entry.id().toLowerCase(Locale.ROOT).contains(query);
+    /** Escape clears a non-empty search first; only an empty search closes the picker. */
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape() && search != null && !search.getValue().isEmpty()) {
+            search.setValue("");
+            return true;
+        }
+
+        return super.keyPressed(event);
     }
 
     private static int categoryColor(String group) {

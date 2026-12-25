@@ -1,26 +1,27 @@
 package com.dalict.elist.gui;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * Legacy-row settings list matching the Ok Zoomer layout: a 310px column, full-width controls
- * or two 150px controls, and left-aligned section headers.
+ * Full-width responsive settings list in the style of ShulkerBoxTooltip / Create World:
+ * a left-aligned setting label and right-aligned control whose spacing grows with the window.
  */
 final class SettingsList extends ContainerObjectSelectionList<SettingsList.Entry> {
-    private static final int ROW_WIDTH = 310;
-    private static final int BUTTON_WIDTH = 150;
-    private static final int BUTTON_OFFSET = 160;
-    private static final int ROW_HEIGHT = 25;
+    private static final int ROW_HEIGHT = 24;
+    private static final int CONTROL_WIDTH = 150;
+    private static final int CONTROL_GAP = 4;
+    private static final int PREVIEW_SIZE = 20;
 
     private final Screen screen;
 
@@ -32,22 +33,17 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Entry
 
     @Override
     public int getRowWidth() {
-        return ROW_WIDTH;
+        return Math.max(120, this.width - 80);
     }
 
-    void addCategory(Component title) {
-        this.addEntry(new CategoryEntry(title, this.screen));
+    void addRow(Component label, AbstractWidget control) {
+        control.setWidth(CONTROL_WIDTH);
+        this.addEntry(new RowEntry(this.screen, label, List.of(control), null));
     }
 
-    void addFull(AbstractWidget widget) {
-        widget.setWidth(ROW_WIDTH);
-        this.addEntry(new ButtonEntry(widget, null, this.screen));
-    }
-
-    void addPair(AbstractWidget left, AbstractWidget right) {
-        left.setWidth(BUTTON_WIDTH);
-        right.setWidth(BUTTON_WIDTH);
-        this.addEntry(new ButtonEntry(left, right, this.screen));
+    void addColorRow(Component label, AbstractWidget input, Supplier<String> previewColor) {
+        input.setWidth(CONTROL_WIDTH - PREVIEW_SIZE - CONTROL_GAP);
+        this.addEntry(new RowEntry(this.screen, label, List.of(input), previewColor));
     }
 
     static abstract class Entry extends ContainerObjectSelectionList.Entry<Entry> {
@@ -58,65 +54,81 @@ final class SettingsList extends ContainerObjectSelectionList<SettingsList.Entry
         }
     }
 
-    static final class CategoryEntry extends Entry {
-        private final StringWidget widget;
+    static final class RowEntry extends Entry {
+        private final Component label;
+        private final List<AbstractWidget> controls;
+        private final Supplier<String> previewColor;
 
-        CategoryEntry(Component title, Screen screen) {
+        RowEntry(Screen screen, Component label, List<AbstractWidget> controls, Supplier<String> previewColor) {
             super(screen);
-            this.widget = new StringWidget(title, Minecraft.getInstance().font);
+            this.label = label;
+            this.controls = controls;
+            this.previewColor = previewColor;
         }
 
         @Override
         public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
-                           int mouseX, int mouseY, boolean hovered, float partialTick) {
-            this.widget.setPosition(this.screen.width / 2 - ROW_WIDTH / 2, top + 13);
-            this.widget.render(graphics, mouseX, mouseY, partialTick);
+                           int mouseX, int mouseY, boolean isHovering, float partialTick) {
+            Font font = Minecraft.getInstance().font;
+            int contentX = left + 2;
+            int contentY = top + 2;
+            int contentRight = left + width - 2;
+
+            int controlsWidth = 0;
+            for (AbstractWidget control : this.controls) controlsWidth += control.getWidth();
+            controlsWidth += CONTROL_GAP * Math.max(0, this.controls.size() - 1);
+            if (this.previewColor != null) controlsWidth += PREVIEW_SIZE + CONTROL_GAP;
+            int controlsX = contentRight - controlsWidth;
+
+            if (this.previewColor != null) {
+                int color = parseColor(this.previewColor.get());
+                graphics.fill(controlsX, contentY, controlsX + PREVIEW_SIZE, contentY + PREVIEW_SIZE, 0xFF000000);
+                graphics.fill(controlsX + 1, contentY + 1,
+                    controlsX + PREVIEW_SIZE - 1, contentY + PREVIEW_SIZE - 1, color);
+            }
+
+            int widgetX = controlsX + (this.previewColor != null ? PREVIEW_SIZE + CONTROL_GAP : 0);
+            for (AbstractWidget control : this.controls) {
+                control.setPosition(widgetX, contentY);
+                control.render(graphics, mouseX, mouseY, partialTick);
+                widgetX += control.getWidth() + CONTROL_GAP;
+            }
+
+            int labelX = contentX + 2;
+            int labelY = top + (height - font.lineHeight) / 2;
+            int maxLabelWidth = Math.max(0, controlsX - 8 - labelX);
+            graphics.drawString(font, fitText(font, this.label.getString(), maxLabelWidth),
+                labelX, labelY, 0xFFFFFFFF, true);
         }
 
         @Override
         public List<? extends GuiEventListener> children() {
-            return List.of(this.widget);
+            return this.controls;
         }
 
         @Override
         public List<? extends NarratableEntry> narratables() {
-            return List.of(this.widget);
+            return this.controls;
         }
     }
 
-    static final class ButtonEntry extends Entry {
-        private final AbstractWidget left;
-        private final AbstractWidget right;
-        private final List<AbstractWidget> widgets;
-
-        ButtonEntry(AbstractWidget left, AbstractWidget right, Screen screen) {
-            super(screen);
-            this.left = left;
-            this.right = right;
-            this.widgets = right == null ? List.of(left) : List.of(left, right);
+    private static int parseColor(String value) {
+        if (value == null) return 0xFFAAAAAA;
+        try {
+            int rgb = Integer.parseInt(value.replace("#", "").trim(), 16) & 0xFFFFFF;
+            return 0xFF000000 | rgb;
+        } catch (NumberFormatException e) {
+            return 0xFFAAAAAA;
         }
+    }
 
-        @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
-                           int mouseX, int mouseY, boolean hovered, float partialTick) {
-            int x = this.screen.width / 2 - ROW_WIDTH / 2;
-            int y = top + 2;
-            this.left.setPosition(x, y);
-            this.left.render(graphics, mouseX, mouseY, partialTick);
-            if (this.right != null) {
-                this.right.setPosition(x + BUTTON_OFFSET, y);
-                this.right.render(graphics, mouseX, mouseY, partialTick);
-            }
-        }
+    private static String fitText(Font font, String text, int maxWidth) {
+        if (maxWidth <= 0) return "";
+        if (font.width(text) <= maxWidth) return text;
 
-        @Override
-        public List<? extends GuiEventListener> children() {
-            return this.widgets;
-        }
+        int ellipsis = font.width("...");
+        if (maxWidth <= ellipsis) return font.plainSubstrByWidth(text, maxWidth);
 
-        @Override
-        public List<? extends NarratableEntry> narratables() {
-            return this.widgets;
-        }
+        return font.plainSubstrByWidth(text, maxWidth - ellipsis) + "...";
     }
 }

@@ -531,21 +531,57 @@ public class EntityListHud implements HudRenderCallback {
                 section.add(simpleLine(lineKey, key.name(), dropsColor, entry.getValue(), cfg, font));
             }
 
-            for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
-                EntityType<?> type = entry.getKey();
-                Identifier registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
-                if (registryId == null) continue;
+            if (cfg.useCustomEntityNames) {
+                for (Map.Entry<EntityType<?>, Integer> entry : collector.unnamedEntityCounts().entrySet()) {
+                    EntityType<?> type = entry.getKey();
+                    Identifier registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    if (registryId == null) continue;
 
-                String id = registryId.toString();
-                String lineKey = "e:" + id;
-                present.add(lineKey);
+                    String id = registryId.toString();
+                    String lineKey = "e:" + id;
+                    present.add(lineKey);
 
-                if (!cfg.showEntities || !matches(cfg.allEntities, cfg.selectedEntities, id)) continue;
+                    if (!cfg.showEntities || !matches(cfg.allEntities, cfg.selectedEntities, id)) continue;
 
-                String name = type.getDescription().getString();
-                section.add(simpleLine(lineKey, name,
-                    categoryColor(type, hostileColor, friendlyColor, otherColor),
-                    entry.getValue(), cfg, font));
+                    String name = type.getDescription().getString();
+                    section.add(simpleLine(lineKey, name,
+                        categoryColor(type, hostileColor, friendlyColor, otherColor),
+                        entry.getValue(), cfg, font));
+                }
+
+                for (Map.Entry<EntityCollector.NamedEntityKey, Integer> entry : collector.namedEntityCounts().entrySet()) {
+                    EntityCollector.NamedEntityKey key = entry.getKey();
+                    EntityType<?> type = key.type();
+                    Identifier registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    if (registryId == null) continue;
+
+                    String id = registryId.toString();
+                    String lineKey = "e:" + id + "|" + key.name();
+                    present.add(lineKey);
+
+                    if (!cfg.showEntities || !matches(cfg.allEntities, cfg.selectedEntities, id)) continue;
+
+                    section.add(simpleLine(lineKey, key.name(),
+                        categoryColor(type, hostileColor, friendlyColor, otherColor),
+                        entry.getValue(), cfg, font));
+                }
+            } else {
+                for (Map.Entry<EntityType<?>, Integer> entry : collector.entityCounts().entrySet()) {
+                    EntityType<?> type = entry.getKey();
+                    Identifier registryId = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    if (registryId == null) continue;
+
+                    String id = registryId.toString();
+                    String lineKey = "e:" + id;
+                    present.add(lineKey);
+
+                    if (!cfg.showEntities || !matches(cfg.allEntities, cfg.selectedEntities, id)) continue;
+
+                    String name = type.getDescription().getString();
+                    section.add(simpleLine(lineKey, name,
+                        categoryColor(type, hostileColor, friendlyColor, otherColor),
+                        entry.getValue(), cfg, font));
+                }
             }
         }
 

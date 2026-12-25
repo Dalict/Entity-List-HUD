@@ -24,8 +24,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Optional integration: config button and ModMenu update checking through Modrinth.
@@ -35,7 +33,6 @@ public class ModMenuIntegration implements ModMenuApi {
     private static final String PROJECT_ID = "entity-list-hud";
     private static final String PROJECT_URL = "https://modrinth.com/project/" + PROJECT_ID;
     private static final String SOURCE_URL = "https://github.com/Dalict/Entity-List-HUD";
-    private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NORMAL)
@@ -174,41 +171,122 @@ public class ModMenuIntegration implements ModMenuApi {
     }
 
     private static boolean sameVersion(String first, String second) {
-        return !isNewer(first, second) && !isNewer(second, first);
+        return compareVersions(first, second) == 0;
     }
 
     private static boolean isNewer(String candidate, String current) {
-        List<Integer> left = numbers(candidate);
-        List<Integer> right = numbers(current);
+        return compareVersions(candidate, current) > 0;
+    }
 
+    private record ParsedVersion(List<Integer> core, List<String> preRelease) {
+    }
+
+    private static int compareVersions(String first, String second) {
+        ParsedVersion left = parseVersion(first);
+        ParsedVersion right = parseVersion(second);
+
+        int core = compareCore(left.core(), right.core());
+        if (core != 0) return core;
+
+        boolean leftPre = !left.preRelease().isEmpty();
+        boolean rightPre = !right.preRelease().isEmpty();
+
+        // Without a pre-release suffix the version is the final release, which is newer than
+        // any pre-release of the same core version (1.3.9 > 1.3.9-beta.1).
+        if (!leftPre && !rightPre) return 0;
+        if (!leftPre) return 1;
+        if (!rightPre) return -1;
+
+        int count = Math.max(left.preRelease().size(), right.preRelease().size());
+        for (int i = 0; i < count; i++) {
+            if (i >= left.preRelease().size()) return -1;
+            if (i >= right.preRelease().size()) return 1;
+
+            int result = comparePrereleasePart(left.preRelease().get(i), right.preRelease().get(i));
+            if (result != 0) return result;
+        }
+
+        return 0;
+    }
+
+    private static ParsedVersion parseVersion(String version) {
+        List<Integer> core = new ArrayList<>();
+        List<String> preRelease = new ArrayList<>();
+        if (version == null) return new ParsedVersion(core, preRelease);
+
+        String value = version.trim();
+        if (value.startsWith("v") || value.startsWith("V")) value = value.substring(1);
+
+        // Build metadata does not affect precedence.
+        int plus = value.indexOf('+');
+        if (plus >= 0) value = value.substring(0, plus);
+
+        String pre = "";
+        int dash = value.indexOf('-');
+        if (dash >= 0) {
+            pre = value.substring(dash + 1);
+            value = value.substring(0, dash);
+        }
+
+        int start = -1;
+        for (int i = 0; i <= value.length(); i++) {
+            boolean digit = i < value.length() && Character.isDigit(value.charAt(i));
+            if (digit && start < 0) {
+                start = i;
+            } else if (!digit && start >= 0) {
+                try {
+                    core.add(Integer.parseInt(value.substring(start, i)));
+                } catch (NumberFormatException ignored) {
+                    // an absurdly large segment cannot come from a real version number
+                }
+                start = -1;
+            }
+        }
+
+        if (!pre.isEmpty()) {
+            for (String part : pre.split("\\.")) {
+                if (!part.isEmpty()) preRelease.add(part);
+            }
+        }
+
+        return new ParsedVersion(core, preRelease);
+    }
+
+    private static int compareCore(List<Integer> left, List<Integer> right) {
         for (int i = 0; i < Math.max(left.size(), right.size()); i++) {
             int a = i < left.size() ? left.get(i) : 0;
             int b = i < right.size() ? right.get(i) : 0;
 
-            if (a != b) return a > b;
+            if (a != b) return Integer.compare(a, b);
         }
 
-        return false;
+        return 0;
     }
 
-    private static List<Integer> numbers(String version) {
-        List<Integer> numbers = new ArrayList<>();
-        if (version == null) return numbers;
+    private static int comparePrereleasePart(String left, String right) {
+        boolean leftNumeric = isNumeric(left);
+        boolean rightNumeric = isNumeric(right);
 
-        // build metadata does not make a version newer
-        int plus = version.indexOf('+');
-        if (plus >= 0) version = version.substring(0, plus);
-
-        Matcher matcher = NUMBER.matcher(version);
-        while (matcher.find()) {
+        if (leftNumeric && rightNumeric) {
             try {
-                numbers.add(Integer.parseInt(matcher.group()));
+                return Integer.compare(Integer.parseInt(left), Integer.parseInt(right));
             } catch (NumberFormatException ignored) {
-                // an absurdly large segment cannot come from a real version number
+                return left.compareTo(right);
             }
         }
 
-        return numbers;
+        // Numeric identifiers have lower precedence than non-numeric ones.
+        if (leftNumeric) return -1;
+        if (rightNumeric) return 1;
+        return left.compareTo(right);
+    }
+
+    private static boolean isNumeric(String text) {
+        if (text.isEmpty()) return false;
+        for (int i = 0; i < text.length(); i++) {
+            if (!Character.isDigit(text.charAt(i))) return false;
+        }
+        return true;
     }
 
     private static UpdateChannel channel(String type) {

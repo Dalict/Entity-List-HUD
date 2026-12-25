@@ -2,6 +2,7 @@ package com.dalict.elist.util;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.Entity;
 
 import java.util.Locale;
 
@@ -18,6 +19,11 @@ public final class DistanceFormat {
     /** Eye-to-camera distance, so freecam /灵魂出窍 sees the same values as the camera. */
     public static double cameraDistance(Minecraft mc, AbstractClientPlayer player) {
         return player.getEyePosition().distanceTo(mc.gameRenderer.mainCamera().position());
+    }
+
+    /** Same eye-to-camera distance for any tracked entity, used by hover tooltips. */
+    public static double entityDistance(Minecraft mc, Entity entity) {
+        return entity.getEyePosition().distanceTo(mc.gameRenderer.mainCamera().position());
     }
 
     public static String text(double distance) {
