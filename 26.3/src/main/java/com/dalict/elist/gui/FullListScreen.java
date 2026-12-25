@@ -661,7 +661,8 @@ public class FullListScreen extends Screen {
     }
 
     private static String formatCoord(double value) {
-        return String.valueOf(Math.round(value));
+        // Truncate the fractional part instead of rounding it to the nearest block.
+        return String.valueOf((long) value);
     }
 
     private void renderDisabled(GuiGraphicsExtractor g, Font font) {

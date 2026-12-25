@@ -86,7 +86,7 @@
     - 选择器搜索记忆是会话级静态状态（按选择器类区分），不写入配置文件；Esc 清空非空搜索框的优先级高于关闭界面。
     - 带自定义名称的实体行/掉落物行 `id` 可能带 `|名称` 复合后缀；冻结剔除、选择过滤必须用 `selectionId()` 去掉第一个 `|` 后的显示名称，只保留注册 ID。
     - H 列表已移除 Copy 按钮；“点击复制坐标”提示与悬停提示一起出现，单击后同一悬停会话显示“已复制”最多 3 秒；鼠标离开或移动到别的条目立即重置，下次悬停仍显示“点击复制坐标”。
-    - H 列表坐标（最近位置与复制内容）统一为无小数位的整数；悬停提示只保留 `entitylist.tooltip.nearest` 与 `entitylist.tooltip.copyCoords`/`entitylist.list.copied`。旧的 `entitylist.tooltip.group/count/health/id/distance`、`entitylist.list.total`/`close` 与 Copy 按钮文案键已删除，不要恢复。
+    - H 列表坐标（最近位置与复制内容）直接截断小数部分取整数（`(long) value`，不四舍五入，所有分支一致）；悬停提示只保留 `entitylist.tooltip.nearest` 与 `entitylist.tooltip.copyCoords`/`entitylist.list.copied`。旧的 `entitylist.tooltip.group/count/health/id/distance`、`entitylist.list.total`/`close` 与 Copy 按钮文案键已删除，不要恢复。
     - 按键绑定显示名：`key.entitylist.open` 表示“开关全屏列表”（Toggle Full-Screen List），`key.entitylist.hud` 表示“开关 HUD”（Toggle HUD）；映射 ID 不变。
 11. **动态资源**：不要把 `ItemStack`、`DefaultPlayerSkin.getDefaultSkin()` 等需要绑定组件/资源的对象放进静态初始化；26.x 在标题界面（Mod Menu 打开配置时）物品组件尚未绑定，静态初始化会导致 `ExceptionInInitializerError`，并污染整个 JVM 类状态。懒加载并捕获失败。
 
